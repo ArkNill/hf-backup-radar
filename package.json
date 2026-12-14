@@ -1,0 +1,13 @@
+{
+  "name": "hf-backup-radar",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.6"
+  },
+  "scripts": {
+    "test": "node tests/run.mjs",
+    "test:live": "node tests/gui-live.mjs dist/hf-atrisk.html .tmp/test Qwen/Qwen3-8B",
+    "scan": "node --experimental-strip-types scan.ts"
+  }
+}
