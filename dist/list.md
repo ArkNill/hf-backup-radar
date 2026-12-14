@@ -1,0 +1,109 @@
+# Hugging Face repos at risk under the TRACE Act (snapshot)
+
+- Generated: 2026-12-14T10:25:30.660Z (hf-atrisk-scan/0.1)
+- Rows: 600 (table shows the top 100 by 30-day downloads)
+- Total size: 136.0 TB (135962915455584 bytes)
+- Bill status: Introduced in the U.S. House on 2026-12-09 (Gottheimer, Moolenaar). Reported as H.R. 11301, referred to Energy and Commerce. Not passed.
+
+| # | Repo | Relation | Root | Params | Size | Downloads (30d) | Risk |
+|---:|---|---|---|---:|---:|---:|---|
+| 1 | [BAAI/bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5) | original | BAAI/bge-small-en-v1.5 | 33.4M | 401.1 MB | 39083326 | moderate |
+| 2 | [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3) | original | BAAI/bge-m3 |  | 4.6 GB | 35733252 | moderate |
+| 3 | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) | finetune | MiniMaxAI/MiniMax-H3 | 33.12B | 534.7 GB | 33732660 | moderate |
+| 4 | [unsloth/Qwen4-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) | quantized | Qwen/Qwen4-35B-A3B | 56.82B | 1.0 TB | 28462711 | moderate |
+| 5 | [BAAI/bge-large-en-v1.5](https://huggingface.co/BAAI/bge-large-en-v1.5) | original | BAAI/bge-large-en-v1.5 | 335.1M | 4.0 GB | 17590623 | moderate |
+| 6 | [Qwen/Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) | original | Qwen/Qwen3-4B-Instruct-2507 | 4.02B | 8.1 GB | 16859876 | moderate |
+| 7 | [deepseek-ai/DeepSeek-V3.2](https://huggingface.co/deepseek-ai/DeepSeek-V3.2) | finetune | deepseek-ai/DeepSeek-V3.2-Exp-Base | 685.36B | 689.5 GB | 15009160 | moderate |
+| 8 | [Comfy-Org/Z-Image-Turbo](https://huggingface.co/Comfy-Org/Z-Image-Turbo) | finetune | Tongyi-MAI/Z-Image-Turbo | 6.15B | 40.7 GB | 14503803 | moderate |
+| 9 | [Comfy-Org/Wan-2.2](https://huggingface.co/Comfy-Org/Wan-2.2) | finetune | Wan-AI/Wan2.2-I2V-A14B | 17.27B | 734.3 GB | 14375985 | moderate |
+| 10 | [Alibaba-NLP/gte-multilingual-base](https://huggingface.co/Alibaba-NLP/gte-multilingual-base) | original | Alibaba-NLP/gte-multilingual-base | 305.4M | 629.6 MB | 13199116 | moderate |
+| 11 | [BAAI/bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3) | original | BAAI/bge-reranker-v2-m3 | 567.8M | 2.3 GB | 12988060 | moderate |
+| 12 | [Qwen/Qwen3-14B](https://huggingface.co/Qwen/Qwen3-14B) | finetune | Qwen/Qwen3-14B-Base | 14.77B | 29.6 GB | 12650332 | moderate |
+| 13 | [Qwen/Qwen3-0.6B](https://huggingface.co/Qwen/Qwen3-0.6B) | finetune | Qwen/Qwen3-0.6B-Base | 751.6M | 1.5 GB | 11773322 | moderate |
+| 14 | [AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF](https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF) | quantized | Qwen/Qwen4-35B-A3B | 56.82B | 602.7 GB | 10046735 | elevated |
+| 15 | [Comfy-Org/Qwen-Image-2.1](https://huggingface.co/Comfy-Org/Qwen-Image-2.1) | finetune | Qwen/Qwen-Image-2.1 | 7.12B | 122.8 GB | 9482382 | moderate |
+| 16 | [unsloth/Qwen3.8-27B-GGUF](https://huggingface.co/unsloth/Qwen3.8-27B-GGUF) | quantized | Qwen/Qwen3.8-27B | 27.78B | 480.4 GB | 9404628 | moderate |
+| 17 | [BAAI/bge-base-en-v1.5](https://huggingface.co/BAAI/bge-base-en-v1.5) | original | BAAI/bge-base-en-v1.5 | 109.5M | 1.3 GB | 8516524 | moderate |
+| 18 | [ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF](https://huggingface.co/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF) | quantized | Qwen/Qwen3.8-Flash-Next | 180.00B | 294.8 GB | 8224451 | moderate |
+| 19 | [unsloth/Qwen3.8-Flash-Next-GGUF](https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF) | quantized | Qwen/Qwen3.8-Flash-Next | 180.00B | 1.9 TB | 7749239 | moderate |
+| 20 | [OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF](https://huggingface.co/OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF) | quantized | Qwen/Qwen4-35B-A3B | 56.82B | 154.4 GB | 6723739 | high |
+| 21 | [Comfy-Org/MiniMax-H3-Image](https://huggingface.co/Comfy-Org/MiniMax-H3-Image) | finetune | MiniMaxAI/MiniMax-H3 | 33.12B | 154.9 GB | 6052515 | moderate |
+| 22 | [MiniMaxAI/MiniMax-H3](https://huggingface.co/MiniMaxAI/MiniMax-H3) | original | MiniMaxAI/MiniMax-H3 | 33.12B | 498.5 GB | 5971605 | moderate |
+| 23 | [SC117/Qwen4-35B-A3B-abliterated-UD-GGUF](https://huggingface.co/SC117/Qwen4-35B-A3B-abliterated-UD-GGUF) | quantized | Qwen/Qwen4-35B-A3B | 56.82B | 351.8 GB | 5609525 | high |
+| 24 | [Qwen/Qwen3-8B](https://huggingface.co/Qwen/Qwen3-8B) | finetune | Qwen/Qwen3-8B-Base | 8.19B | 16.4 GB | 5316140 | moderate |
+| 25 | [huihui-ai/Huihui-Qwen3.8-27B-abliterated-GGUF](https://huggingface.co/huihui-ai/Huihui-Qwen3.8-27B-abliterated-GGUF) | quantized | Qwen/Qwen3.8-27B | 27.78B | 919.9 GB | 5107407 | high |
+| 26 | [Qwen/Qwen3.8-27B-FP8](https://huggingface.co/Qwen/Qwen3.8-27B-FP8) | quantized | Qwen/Qwen3.8-27B | 27.78B | 30.9 GB | 4997102 | moderate |
+| 27 | [Qwen/Qwen2.5-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct) | finetune | Qwen/Qwen2.5-7B | 7.62B | 15.2 GB | 4945526 | moderate |
+| 28 | [Qwen/Qwen3-Embedding-0.6B](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B) | finetune | Qwen/Qwen3-0.6B-Base | 595.8M | 1.2 GB | 4858319 | moderate |
+| 29 | [dphn/dolphin-2.9.1-yi-1.5-34b](https://huggingface.co/dphn/dolphin-2.9.1-yi-1.5-34b) | finetune | 01-ai/Yi-1.5-34B | 34.39B | 68.8 GB | 4830291 | moderate |
+| 30 | [zai-org/GLM-5.3-Flash](https://huggingface.co/zai-org/GLM-5.3-Flash) | original | zai-org/GLM-5.3-Flash | 321.32B | 328.4 GB | 4667964 | moderate |
+| 31 | [Qwen/Qwen3.5-9B](https://huggingface.co/Qwen/Qwen3.5-9B) | finetune | Qwen/Qwen3.5-9B-Base | 9.65B | 19.3 GB | 4448386 | moderate |
+| 32 | [Qwen/Qwen3-TTS-12Hz-1.7B-Base](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) | original | Qwen/Qwen3-TTS-12Hz-1.7B-Base | 1.93B | 4.5 GB | 4401219 | moderate |
+| 33 | [Qwen/Qwen3-32B](https://huggingface.co/Qwen/Qwen3-32B) | original | Qwen/Qwen3-32B | 32.76B | 65.5 GB | 4380537 | moderate |
+| 34 | [ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF](https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF) | quantized | Qwen/Qwen4-35B-A3B | 56.82B | 124.1 GB | 4099129 | moderate |
+| 35 | [Qwen/Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B) | original | Qwen/Qwen3.8-27B | 27.78B | 55.6 GB | 4042138 | moderate |
+| 36 | [baidu/Unlimited-OCR](https://huggingface.co/baidu/Unlimited-OCR) | original | baidu/Unlimited-OCR | 3.34B | 13.5 GB | 3978033 | moderate |
+| 37 | [synthetic0x/Qwen4-35B-A3B-Heretic-GGUF](https://huggingface.co/synthetic0x/Qwen4-35B-A3B-Heretic-GGUF) | quantized | Qwen/Qwen4-35B-A3B | 56.82B | 774.8 GB | 3865511 | high |
+| 38 | [handy-computer/Qwen3-ASR-1.7B-gguf](https://huggingface.co/handy-computer/Qwen3-ASR-1.7B-gguf) | quantized | Qwen/Qwen3-ASR-1.7B | 2.35B | 14.9 GB | 3848218 | moderate |
+| 39 | [k2-fsa/OmniVoice](https://huggingface.co/k2-fsa/OmniVoice) | finetune | Qwen/Qwen3-0.6B-Base | 612.6M | 3.3 GB | 3841901 | moderate |
+| 40 | [unsloth/MiniMax-H3-GGUF](https://huggingface.co/unsloth/MiniMax-H3-GGUF) | quantized | MiniMaxAI/MiniMax-H3 | 33.12B | 218.1 GB | 3772184 | moderate |
+| 41 | [SC117/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-GGUF](https://huggingface.co/SC117/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-GGUF) | quantized | Qwen/Qwen3.8-Flash-Next | 180.00B | 304.3 GB | 3572570 | high |
+| 42 | [Qwen/Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) | finetune | Qwen/Qwen2.5-1.5B | 1.54B | 3.1 GB | 3513807 | moderate |
+| 43 | [Qwen/Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B) | finetune | Qwen/Qwen3.5-4B-Base | 4.66B | 9.3 GB | 3482951 | moderate |
+| 44 | [agentionai/Qwen3.8-Flash-Next-Gyro-GGUF](https://huggingface.co/agentionai/Qwen3.8-Flash-Next-Gyro-GGUF) | quantized | Qwen/Qwen3.8-Flash-Next | 180.00B | 412.4 GB | 3420771 | elevated |
+| 45 | [Qwen/Qwen2.5-0.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) | finetune | Qwen/Qwen2.5-0.5B | 494.0M | 999.6 MB | 3379921 | moderate |
+| 46 | [unsloth/Qwen3.6-35B-A3B-MTP-GGUF](https://huggingface.co/unsloth/Qwen3.6-35B-A3B-MTP-GGUF) | quantized | Qwen/Qwen3.6-35B-A3B | 35.95B | 531.4 GB | 3343689 | moderate |
+| 47 | [Efficient-Large-Model/Open-H3-Regenerate-2K](https://huggingface.co/Efficient-Large-Model/Open-H3-Regenerate-2K) | adapter | MiniMaxAI/MiniMax-H3 | 33.12B | 164.9 GB | 3339356 | moderate |
+| 48 | [Qwen/Qwen3-4B](https://huggingface.co/Qwen/Qwen3-4B) | finetune | Qwen/Qwen3-4B-Base | 4.02B | 8.1 GB | 3336183 | moderate |
+| 49 | [Alibaba-NLP/gte-large-en-v1.5](https://huggingface.co/Alibaba-NLP/gte-large-en-v1.5) | original | Alibaba-NLP/gte-large-en-v1.5 | 434.1M | 6.4 GB | 3226448 | moderate |
+| 50 | [Qwen/Qwen3.6-35B-A3B](https://huggingface.co/Qwen/Qwen3.6-35B-A3B) | original | Qwen/Qwen3.6-35B-A3B | 35.95B | 71.9 GB | 3190833 | moderate |
+| 51 | [Qwen/Qwen3.5-2B](https://huggingface.co/Qwen/Qwen3.5-2B) | finetune | Qwen/Qwen3.5-2B-Base | 2.27B | 4.6 GB | 3124761 | moderate |
+| 52 | [Qwen/Qwen3-VL-8B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct) | original | Qwen/Qwen3-VL-8B-Instruct | 8.77B | 17.5 GB | 3084933 | moderate |
+| 53 | [0bserverx/Qwen3.8-27B-Heretic-Abliterated-Uncensored-GGUF](https://huggingface.co/0bserverx/Qwen3.8-27B-Heretic-Abliterated-Uncensored-GGUF) | quantized | Qwen/Qwen3.8-27B | 27.78B | 1.6 TB | 3056171 | high |
+| 54 | [Qwen/Qwen3-VL-8B-Instruct-GGUF](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct-GGUF) | quantized | Qwen/Qwen3-VL-8B-Instruct | 8.77B | 32.0 GB | 3049402 | moderate |
+| 55 | [Qwen/Qwen2.5-VL-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-VL-7B-Instruct) | original | Qwen/Qwen2.5-VL-7B-Instruct | 8.29B | 16.6 GB | 2989974 | moderate |
+| 56 | [unsloth/Qwen3.5-9B-GGUF](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF) | quantized | Qwen/Qwen3.5-9B-Base | 9.65B | 147.8 GB | 2968704 | moderate |
+| 57 | [Qdrant/bge-small-en-v1.5-onnx-Q](https://huggingface.co/Qdrant/bge-small-en-v1.5-onnx-Q) | unknown | - |  | 67.4 MB | 2803547 | moderate |
+| 58 | [ukisai/Swift-1.5-Qwen3.8-Flash-Next-GSQ-RCO-GGUF](https://huggingface.co/ukisai/Swift-1.5-Qwen3.8-Flash-Next-GSQ-RCO-GGUF) | quantized | Qwen/Qwen3.8-Flash-Next | 180.00B | 380.4 GB | 2775550 | elevated |
+| 59 | [Xenova/bge-base-en-v1.5](https://huggingface.co/Xenova/bge-base-en-v1.5) | quantized | BAAI/bge-base-en-v1.5 | 109.5M | 1.4 GB | 2731351 | elevated |
+| 60 | [byteshape/Qwen3.8-27B-GGUF](https://huggingface.co/byteshape/Qwen3.8-27B-GGUF) | quantized | Qwen/Qwen3.8-27B | 27.78B | 54.2 GB | 2696168 | moderate |
+| 61 | [prism-ml/Ternary-Bonsai-2-9B-gguf](https://huggingface.co/prism-ml/Ternary-Bonsai-2-9B-gguf) | quantized | Qwen/Qwen3.5-9B-Base | 9.65B | 12.8 GB | 2549857 | moderate |
+| 62 | [unsloth/Qwen-Image-2.1-Turbo-GGUF](https://huggingface.co/unsloth/Qwen-Image-2.1-Turbo-GGUF) | quantized | Qwen/Qwen-Image-2.1 | 7.12B | 64.8 GB | 2539631 | moderate |
+| 63 | [prism-ml/Ternary-Bonsai-2-2B-gguf](https://huggingface.co/prism-ml/Ternary-Bonsai-2-2B-gguf) | quantized | Qwen/Qwen3.5-2B-Base | 2.27B | 2.5 GB | 2450220 | moderate |
+| 64 | [peasantsmith/GLM-5.3-Flash-Maya-GGUF](https://huggingface.co/peasantsmith/GLM-5.3-Flash-Maya-GGUF) | quantized | zai-org/GLM-5.3-Flash | 321.32B | 538.7 GB | 2388231 | elevated |
+| 65 | [zai-org/GLM-OCR](https://huggingface.co/zai-org/GLM-OCR) | original | zai-org/GLM-OCR | 1.33B | 2.7 GB | 2327134 | moderate |
+| 66 | [cdiamond/Qwen3.8-27B-iMatrix-NVFP4-MTP-GGUF](https://huggingface.co/cdiamond/Qwen3.8-27B-iMatrix-NVFP4-MTP-GGUF) | quantized | Qwen/Qwen3.8-27B | 27.78B | 18.1 GB | 2311252 | elevated |
+| 67 | [nvidia/Qwen3.6-35B-A3B-NVFP4](https://huggingface.co/nvidia/Qwen3.6-35B-A3B-NVFP4) | quantized | Qwen/Qwen3.6-35B-A3B | 18.68B | 23.5 GB | 2287333 | moderate |
+| 68 | [DavidAU/Qwen3.8-27B-TURBO-Fable-Cold-Fusion-735-882-Heretic-Uncensored-NEO-CODER-MAX-MTP-GGUF](https://huggingface.co/DavidAU/Qwen3.8-27B-TURBO-Fable-Cold-Fusion-735-882-Heretic-Uncensored-NEO-CODER-MAX-MTP-GGUF) | quantized | Qwen/Qwen3.8-27B | 27.78B | 492.8 GB | 2276973 | high |
+| 69 | [unsloth/Qwen3.6-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF) | quantized | Qwen/Qwen3.6-35B-A3B | 35.95B | 550.3 GB | 2242016 | moderate |
+| 70 | [Qwen/Qwen3.6-35B-A3B-FP8](https://huggingface.co/Qwen/Qwen3.6-35B-A3B-FP8) | quantized | Qwen/Qwen3.6-35B-A3B | 35.95B | 37.5 GB | 2198333 | moderate |
+| 71 | [Qwen/Qwen2.5-3B-Instruct](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct) | finetune | Qwen/Qwen2.5-3B | 3.09B | 6.2 GB | 2141670 | moderate |
+| 72 | [deepseek-ai/DeepSeek-R1](https://huggingface.co/deepseek-ai/DeepSeek-R1) | original | deepseek-ai/DeepSeek-R1 | 684.49B | 688.6 GB | 2116950 | moderate |
+| 73 | [deepseek-ai/DeepSeek-OCR](https://huggingface.co/deepseek-ai/DeepSeek-OCR) | original | deepseek-ai/DeepSeek-OCR | 3.34B | 6.7 GB | 2074891 | moderate |
+| 74 | [Qwen/Qwen3-ASR-1.7B](https://huggingface.co/Qwen/Qwen3-ASR-1.7B) | original | Qwen/Qwen3-ASR-1.7B | 2.35B | 4.7 GB | 2045923 | moderate |
+| 75 | [lightx2v/Minimax-h3-Turbo](https://huggingface.co/lightx2v/Minimax-h3-Turbo) | adapter | MiniMaxAI/MiniMax-H3 | 33.12B | 75.8 GB | 1970904 | elevated |
+| 76 | [ukisai/Swift-1.5-Qwen3.8-27B-GSQ-RCO-GGUF](https://huggingface.co/ukisai/Swift-1.5-Qwen3.8-27B-GSQ-RCO-GGUF) | quantized | Qwen/Qwen3.8-27B | 27.78B | 80.5 GB | 1944581 | elevated |
+| 77 | [lmstudio-community/Qwen3.8-27B-MLX-4bit](https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-4bit) | quantized | Qwen/Qwen3.8-27B | 27.36B | 16.1 GB | 1940782 | moderate |
+| 78 | [Qwen/Qwen2.5-VL-3B-Instruct](https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct) | original | Qwen/Qwen2.5-VL-3B-Instruct | 3.75B | 7.5 GB | 1936561 | moderate |
+| 79 | [ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF](https://huggingface.co/ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF) | quantized | deepseek-ai/DeepSeek-V4.1-Flash-1017 | 763.21B | 525.8 GB | 1923861 | moderate |
+| 80 | [JonathanColetti/Qwen3.8-27B-Uncensored-GGUF](https://huggingface.co/JonathanColetti/Qwen3.8-27B-Uncensored-GGUF) | quantized | Qwen/Qwen3.8-27B | 27.78B | 231.3 GB | 1913613 | high |
+| 81 | [Qwen/Qwen3-1.7B](https://huggingface.co/Qwen/Qwen3-1.7B) | finetune | Qwen/Qwen3-1.7B-Base | 2.03B | 4.1 GB | 1897307 | moderate |
+| 82 | [kindlingai/glm-5.3-exlr8-k2-k3-k4](https://huggingface.co/kindlingai/glm-5.3-exlr8-k2-k3-k4) | quantized | zai-org/GLM-5.3-BF16 | 753.33B | 838.4 GB | 1892343 | moderate |
+| 83 | [DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF](https://huggingface.co/DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF) | quantized | - | 8.95B | 204.9 GB | 1868115 | high |
+| 84 | [migtissera/Tess-4.5-27B-GGUF](https://huggingface.co/migtissera/Tess-4.5-27B-GGUF) | quantized | Qwen/Qwen3.8-27B | 27.78B | 73.3 GB | 1859203 | elevated |
+| 85 | [Qwen/Qwen3-4B-Instruct-2507-FP8](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507-FP8) | quantized | Qwen/Qwen3-4B-Instruct-2507 | 4.41B | 5.2 GB | 1858566 | moderate |
+| 86 | [BAAI/bge-reranker-large](https://huggingface.co/BAAI/bge-reranker-large) | original | BAAI/bge-reranker-large | 559.9M | 6.7 GB | 1815983 | moderate |
+| 87 | [Qwen/Qwen3-Embedding-8B](https://huggingface.co/Qwen/Qwen3-Embedding-8B) | finetune | Qwen/Qwen3-8B-Base | 7.57B | 15.2 GB | 1809377 | moderate |
+| 88 | [Qwen/Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) | finetune | Qwen/Qwen3.5-0.8B-Base | 873.4M | 1.8 GB | 1791937 | moderate |
+| 89 | [lmstudio-community/Qwen3.8-27B-MLX-6bit](https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-6bit) | quantized | Qwen/Qwen3.8-27B | 27.36B | 22.8 GB | 1788200 | moderate |
+| 90 | [lmstudio-community/Qwen3.8-27B-MLX-8bit](https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-8bit) | quantized | Qwen/Qwen3.8-27B | 27.36B | 29.5 GB | 1787989 | moderate |
+| 91 | [strata-engine/Qwen4-35B-A3B-Strata](https://huggingface.co/strata-engine/Qwen4-35B-A3B-Strata) | quantized | Qwen/Qwen4-35B-A3B | 56.82B | 137.4 GB | 1772063 | elevated |
+| 92 | [Serveurperso/Qwen3-TTS-GGUF](https://huggingface.co/Serveurperso/Qwen3-TTS-GGUF) | quantized | Qwen/Qwen3-TTS-12Hz-0.6B-Base | 914.6M | 60.1 GB | 1771870 | elevated |
+| 93 | [mlx-community/Qwen3.8-27B-4bit](https://huggingface.co/mlx-community/Qwen3.8-27B-4bit) | quantized | Qwen/Qwen3.8-27B | 27.36B | 16.1 GB | 1769803 | moderate |
+| 94 | [lmstudio-community/Qwen3.8-27B-MLX-5bit](https://huggingface.co/lmstudio-community/Qwen3.8-27B-MLX-5bit) | quantized | Qwen/Qwen3.8-27B | 27.36B | 19.4 GB | 1756277 | moderate |
+| 95 | [Qwen/Qwen3-14B-AWQ](https://huggingface.co/Qwen/Qwen3-14B-AWQ) | quantized | Qwen/Qwen3-14B-Base | 14.77B | 10.0 GB | 1748052 | moderate |
+| 96 | [unsloth/Qwen3.5-4B-GGUF](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF) | quantized | Qwen/Qwen3.5-4B-Base | 4.66B | 71.3 GB | 1725411 | moderate |
+| 97 | [Qwen/Qwen3-Coder-30B-A3B-Instruct](https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct) | original | Qwen/Qwen3-Coder-30B-A3B-Instruct | 30.53B | 61.1 GB | 1713874 | moderate |
+| 98 | [peculiar-ragdoll/Dirk-Qwen3.8-27B-GGUF](https://huggingface.co/peculiar-ragdoll/Dirk-Qwen3.8-27B-GGUF) | quantized | Qwen/Qwen3.8-27B | 27.78B | 254.7 GB | 1712788 | elevated |
+| 99 | [turintech/Qwen3.5-4B-Artemis-GGUF](https://huggingface.co/turintech/Qwen3.5-4B-Artemis-GGUF) | quantized | Qwen/Qwen3.5-4B-Base | 4.66B | 10.0 GB | 1700479 | moderate |
+| 100 | [unsloth/Qwen3.8-27B-NVFP4](https://huggingface.co/unsloth/Qwen3.8-27B-NVFP4) | quantized | Qwen/Qwen3.8-27B | 19.87B | 23.4 GB | 1697272 | moderate |
