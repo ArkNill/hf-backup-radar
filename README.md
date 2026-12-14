@@ -12,6 +12,31 @@ To use it offline, save the page above with Ctrl+S (as "Webpage, HTML Only"), or
 
 This is not legal advice, and the project is not affiliated with Hugging Face.
 
+## Why this exists
+
+This repo was built to answer one question from a Korean online community (translated):
+
+> If a bill regulating Hugging Face comes in, it would be nice to have a backup helper, as a GUI or a list, that searches for the projects likely to be deleted or made private and links straight to them.
+
+The question asks for four things. Each is answered as follows.
+
+| What the question asks for | In this repo | How |
+|---|---|---|
+| **Find** the projects likely to be deleted or made private | The scanner (`scan.ts`) and the snapshot it produces | Criteria are taken from the bill text, and "who uploaded it" and "what is it derived from" are looked up through the public Hub API. The result is not a hand-picked recommendation list: every row records which rule it matched |
+| **Link straight** to them | Links in the list, and live search | One click to the repo, to the original model, to a direct download address for each file, and to the same-name repo on ModelScope. Anything not in the list can be searched on the Hub from the page and added |
+| **A GUI or a list** | `dist/hf-atrisk.html` | One HTML file with nothing to install. Filter, sort, expand and tick. The same list is also there as `list.md` and `list.csv` |
+| **A backup helper** | Commands, scripts, a manifest, a status check | It generates the download and verification commands for what you ticked, and later tells you whether those repos have vanished or changed |
+
+The premise of the question was checked too. The "bill" is the TRACE Act, introduced in the U.S. House on 2026-12-09. Read closely, it does not order models deleted; it makes platforms register the identity of people who upload and download. The worry about deletion is still well founded: to keep its safe harbor a platform must gate or remove a reported model within 10 business days, and an individual uploader must submit a government ID. So the list is built on "which repos fall under those clauses", and it puts quantizations and fine-tunes uploaded by individuals first. Originals usually exist elsewhere as well; those exist only as long as one account keeps them.
+
+What it does not do:
+
+- **It does not download for you.** Downloading happens on your own machine with the official `hf` command. This repo holds no model files and redistributes none.
+- **It does not predict what will disappear.** The signals on each row state which clause of the bill applies. They are evidence.
+- **It does not get around registration.** Once a law requires registration for a repo, you register to download it. This tool helps you take a copy before that.
+
+[Model Bunker](https://github.com/SaschaHeyer/model-bunker), published around the same time, is a set of scripts that archives a hand-picked catalog of models by hardware tier. The approach differs: it chooses what to keep for you, and this repo finds what is affected.
+
 ## Read this first
 
 - The TRACE Act was **introduced** in the U.S. House on 2026-12-09. **It has not passed.**
@@ -36,6 +61,8 @@ Section-by-section references are under [What the bill actually says](#what-the-
 2. Narrow the list with the filters and tick the repos you want. For a GGUF repo, expand the row and tick only the quantization you use.
 3. Press `명령 복사` (copy commands) and paste into a terminal. The `hf` command comes from `pip install -U huggingface_hub`.
 4. Later, press `선택 상태 확인` (check selected) on the same page to see what has disappeared or changed.
+
+Installation and running are described per operating system under [On Windows](#on-windows) and [On Ubuntu (Linux)](#on-ubuntu-linux). What was actually run on each is in [What was verified on each platform](#what-was-verified-on-each-platform).
 
 The generated commands look like this (with real values in place of `<…>`):
 
@@ -83,6 +110,56 @@ A script downloaded with a browser does not run under the default Windows settin
 - `hf` can still download when the full path exceeds 260 characters, but File Explorer and other programs may not be able to open that file.
 - Avoid folders that OneDrive syncs, or the downloaded files become upload candidates.
 - A repo file whose name contains characters Windows does not allow cannot be downloaded on Windows. The page marks such files.
+
+## On Ubuntu (Linux)
+
+**1. Install `hf`.** Run one of these in a terminal:
+
+```
+curl -LsSf https://hf.co/cli/install.sh | bash
+```
+
+```
+python3 -m venv ~/.venvs/hf
+~/.venvs/hf/bin/pip install -U huggingface_hub
+```
+
+The first is Hugging Face's official installer. If you install with pip as in the second, use a virtual environment: recent Ubuntu releases refuse a direct `pip install` into the system Python with an `externally-managed-environment` error. If `venv` is reported missing, install it first with `sudo apt install python3-venv`. With a virtual environment, put `~/.venvs/hf/bin` on your PATH or call `~/.venvs/hf/bin/hf` directly. Open a new terminal and check that `hf version` prints a version.
+
+**2. Open the page.** Open the downloaded `hf-atrisk.html` in a browser, or run `xdg-open hf-atrisk.html`.
+
+**3. Paste the commands.** Paste the lines from `명령 복사` (copy commands) into the terminal as they are. They are character for character the same lines used on Windows.
+
+**4. Use a script for many items.** Choose `bash (리눅스 · macOS · WSL)` in the selection bar, press `backup.sh 저장`, then run it from the folder you saved it in:
+
+```
+bash backup.sh
+```
+
+The script keeps going when an item fails and lists the failures at the end. Its exit code is 1 if anything failed.
+
+**5. Choose the destination folder.** An absolute path such as `/data/hf-backup` is best.
+
+- A relative path (`./hf-backup`) is relative to the current folder of the terminal that runs the command.
+- A leading `~` is not accepted. The path is quoted inside the command, so the shell would not expand it to your home folder. Write it out, as in `/home/<user>/hf-backup`.
+- An external drive is usually mounted under `/media/<user>/<drive name>`. If it is formatted as FAT32, the 4 GB per-file limit applies on Linux too.
+- Do not run the commands with `sudo`. The files would end up owned by root, and an `hf` installed in a virtual environment would not be found.
+
+## What was verified on each platform
+
+As of 2026-12-14. Ubuntu means the development machine (24.04) and a GitHub Actions runner (26.04); Windows means a GitHub Actions runner (`windows-latest`, build 26100). Everything below was actually executed there.
+
+| Check | Ubuntu | Windows |
+|---|---|---|
+| Scanner self-test, 189 checks | pass (Node.js 22 and 24, Bun) | pass (Node.js 22 and 24, Bun) |
+| Page logic, 365 checks | pass | pass |
+| Driving the page in a browser | Chrome, pass | Chrome and Edge, pass |
+| Generated command lines run in a shell, arguments received by `hf` compared | bash, PowerShell 7 | Windows PowerShell 5.1, PowerShell 7, Command Prompt (code pages 65001 and 949), Git Bash |
+| Script runs (all good, failed download, missing file, failed verification) | `backup.sh` (bash), `backup.ps1` (PowerShell 7) | `backup.ps1` (5.1 and 7), `backup.sh` (Git Bash) |
+| Real download with `hf`, sha256 compared | pass (`hf` 1.4.1) | pass (`hf` 2.7.0, from each of three shells) |
+| Full scan (about 1,800 requests) | pass | not run (self-test only) |
+
+The full scan that was not run on Windows is needed only to rebuild the list, not to browse it or to download. Everything else that was not verified is under [Limitations](#limitations).
 
 ## What is in the current snapshot (2026-12-14 10:25 UTC)
 
