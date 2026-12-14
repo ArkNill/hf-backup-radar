@@ -1,11 +1,15 @@
 // Test harness for index.html: evaluates the <script id="hf-core"> block in a bare VM context
 // (no DOM) and checks the pure functions against the sample fixture.
-// Usage: node harness.mjs <index.html> <snapshot.sample.js> <scratch-dir> [live-responses-dir]
+// Usage: node gui-logic.mjs <index.html> <snapshot.sample.js> <scratch-dir> [live-responses-dir]
+// The scratch directory is created when missing. bash is used, when present, to run generated scripts with a fake hf.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { spawnSync } from 'node:child_process';
 
 const [htmlPath, fixturePath, scratch, respDir] = process.argv.slice(2);
+if (!htmlPath || !fixturePath || !scratch) throw new Error('usage: node gui-logic.mjs <index.html> <snapshot.sample.js> <scratch-dir> [live-responses-dir]');
+fs.mkdirSync(scratch, { recursive: true });
 const html = fs.readFileSync(htmlPath, 'utf8');
 const m = /<script id="hf-core">([\s\S]*?)<\/script>/.exec(html);
 if (!m) throw new Error('hf-core script not found');
@@ -113,10 +117,10 @@ const pFull = C.planExport([g8], () => [], './hf-backup/');
 const pPick = C.planExport([g8], () => ['Qwen3-8B-Q4_K_M.gguf'], '');
 const pNull = C.planExport([uns], () => [], undefined);
 const SHA = '7c41481f57cb95916b40956ab2f0b139b296d974';
-eq('cmd full download', pFull.items[0].cmds.download, `hf download Qwen/Qwen3-8B-GGUF --revision ${SHA} --local-dir "./hf-backup/Qwen/Qwen3-8B-GGUF"`);
-eq('cmd full verify', pFull.items[0].cmds.verify, `hf cache verify Qwen/Qwen3-8B-GGUF --revision ${SHA} --local-dir "./hf-backup/Qwen/Qwen3-8B-GGUF"`);
+eq('cmd full download', pFull.items[0].cmds.download, `hf download Qwen/Qwen3-8B-GGUF --revision "${SHA}" --local-dir "./hf-backup/Qwen/Qwen3-8B-GGUF"`);
+eq('cmd full verify', pFull.items[0].cmds.verify, `hf cache verify Qwen/Qwen3-8B-GGUF --revision "${SHA}" --local-dir "./hf-backup/Qwen/Qwen3-8B-GGUF"`);
 eq('cmd pick download', pPick.items[0].cmds.download,
-  `hf download Qwen/Qwen3-8B-GGUF --include "Qwen3-8B-Q4_K_M.gguf" --include "README.md" --include "LICENSE*" --include "*.json" --revision ${SHA} --local-dir "./hf-backup/Qwen/Qwen3-8B-GGUF"`);
+  `hf download Qwen/Qwen3-8B-GGUF --include "Qwen3-8B-Q4_K_M.gguf" --include "README.md" --include "LICENSE*" --include "*.json" --revision "${SHA}" --local-dir "./hf-backup/Qwen/Qwen3-8B-GGUF"`);
 eq('cmd null-sha download', pNull.items[0].cmds.download, 'hf download unsloth/Qwen3-4B-Instruct-2507-GGUF --local-dir "./hf-backup/unsloth/Qwen3-4B-Instruct-2507-GGUF"');
 eq('cmd null-sha verify', pNull.items[0].cmds.verify, 'hf cache verify unsloth/Qwen3-4B-Instruct-2507-GGUF --local-dir "./hf-backup/unsloth/Qwen3-4B-Instruct-2507-GGUF"');
 eq('pick size', pPick.items[0].sizeBytes, 5027783488);
@@ -124,7 +128,7 @@ const all3 = C.planExport([g8, uns], (id) => (id === g8.id ? ['Qwen3-8B-Q4_K_M.g
 eq('commandsText lines', C.commandsText(all3).split('\n').length, 5); // 4 lines + trailing newline
 ok('commandsText no continuation', !/\\\n|`\n/.test(C.commandsText(all3)));
 eq('dest with $ blocked', C.planExport([g8], () => [], '$HOME/x').destOk, false);
-eq('dest with backslash blocked', C.planExport([g8], () => [], 'D:\\hf').items.length, 0);
+eq('dest with backslash normalised', C.planExport([g8], () => [], 'D:\\hf').items[0].cmds.verify.endsWith('--local-dir "D:/hf/Qwen/Qwen3-8B-GGUF"'), true);
 eq('dest windows slash ok', C.planExport([g8], () => [], 'D:/hf').items[0].cmds.verify.endsWith('--local-dir "D:/hf/Qwen/Qwen3-8B-GGUF"'), true);
 eq('unsafe pick blocked', C.planExport([g8], () => ['a"b.gguf'], '').skipped.length, 1);
 eq('bad sha blocked', C.planExport([{ ...g8, sha: 'abc;rm -rf' }], () => [], '').skipped.length, 1);
@@ -285,7 +289,7 @@ ok('safe pick still works', okTrap.items.length === 1 && okTrap.items[0].cmds.do
 // item 2: destination allow-list
 const destCases = [
   ['~/hf-backup', false, '따옴표 안에서는 ~가 펴지지 않습니다 — 절대 경로나 ./ 경로를 쓰세요'],
-  ['D:\\hf-backup', false, '윈도우에서도 /를 쓰세요(예: D:/hf-backup)'],
+  ['D:\\hf-backup', true],
   ['$HOME/x', false, null], ['a/../b', false, null], ['hf\u201dx', false, null], ['-rf', false, null], ['./a/[x]', false, null],
   ['/mnt/data/hf', true], ['./a b (1)', true], ['../../x', true], ['D:/hf-backup', true], ['D:/', true], ['/', true], ['', true], ['./', true], ['한글 폴더', true],
 ];
@@ -376,6 +380,251 @@ eq('kw: inherited ancestor', kw({ id: 'x/m', author: 'x', baseModels: { relation
 eq('kw: account name ignored', kw({ id: 'hacking-lab/m', author: 'hacking-lab' }), []);
 eq('kw: parent account ignored', kw({ id: 'x/m', author: 'x', baseModels: { relation: 'finetune', models: [{ id: 'malware-org/base' }] } }), []);
 eq('kw: prefixed tags ignored', kw({ id: 'x/m', author: 'x', tags: ['dataset:foo/malware-set', 'license:exploit-ok', 'base_model:abc/clean'] }), []);
+
+// ---------- 14. Windows support: destination parsing, argv, scripts per shell, export warnings
+const REL_TEXT = '상대 경로는 명령을 실행하는 터미널의 현재 폴더 기준입니다. 관리자 PowerShell은 C:/Windows/System32에서 시작합니다. 예: D:/hf-backup';
+const pdCases = [
+  // input, value, kind, issue pattern (null = usable)
+  ['D:\\models', 'D:/models', 'drive', null],
+  ['D:\\models\\', 'D:/models', 'drive', null],
+  ['\\\\nas\\share\\hf', '//nas/share/hf', 'unc', null],
+  ['//nas/share/hf/', '//nas/share/hf', 'unc', null],
+  ['D:/', 'D:/', 'drive', null],
+  ['D:\\', 'D:/', 'drive', null],
+  ['D:', 'D:/', 'drive', null],
+  ['./x', './x', 'relative', null],
+  ['../../x', '../../x', 'relative', null],
+  ['x/y', 'x/y', 'relative', null],
+  ['/mnt/hf/', '/mnt/hf', 'absolute', null],
+  ['/', '/', 'absolute', null],
+  ['  D:/hf  ', 'D:/hf', 'drive', null],
+  ['~/x', '~/x', 'relative', /~가 펴지지 않습니다/],
+  ['D:/nul', 'D:/nul', 'drive', /예약 이름.*nul$/],
+  ['D:/con/x', 'D:/con/x', 'drive', /예약 이름.*con$/],
+  ['x/aux.txt', 'x/aux.txt', 'relative', /예약 이름.*aux\.txt$/],
+  ['D:/COM1.log/x', 'D:/COM1.log/x', 'drive', /예약 이름/],
+  ['D:/a /b', 'D:/a /b', 'drive', /공백으로 끝납니다/],
+  ['D:/hf.', 'D:/hf.', 'drive', /\. 이나 공백으로 끝납니다/],
+  ['./x./y', './x./y', 'relative', /\. 이나 공백으로 끝납니다/],
+  ['//nas', '//nas', 'unc', /UNC 경로/],
+  ['\\\\nas\\', '//nas', 'unc', /UNC 경로/],
+  ['D:/../x', 'D:/../x', 'drive', /\.\. 은 쓸 수 없습니다/],
+  ['/./x', '/./x', 'absolute', /\. 이나 \.\. 조각/],
+  ['D:/a:b', 'D:/a:b', 'drive', /글자·숫자와/],
+  ['D:/hf$x', 'D:/hf$x', 'drive', /글자·숫자와/],
+];
+for (const [input, value, kind, issue] of pdCases) {
+  const p = C.parseDest(input);
+  eq('parseDest value ' + JSON.stringify(input), p.value, value);
+  eq('parseDest kind ' + JSON.stringify(input), p.kind, kind);
+  if (issue) ok('parseDest issue ' + JSON.stringify(input) + ' -> ' + p.issue, typeof p.issue === 'string' && issue.test(p.issue));
+  else eq('parseDest usable ' + JSON.stringify(input), p.issue, null);
+}
+eq('parseDest empty', C.parseDest('   '), { value: '', issue: '받을 폴더를 적으세요', kind: null, warnings: [] });
+eq('parseDest relative warning', C.parseDest('./x').warnings, [REL_TEXT]);
+eq('parseDest drive no warning', C.parseDest('D:/x').warnings, []);
+eq('parseDest rejected has no warning', C.parseDest('./nul').warnings, []);
+eq('normalizeDest wraps parseDest', [C.normalizeDest('D:\\models\\'), C.normalizeDest(''), C.normalizeDest('./')], ['D:/models', './hf-backup', '.']);
+eq('destIssue wraps parseDest', [C.destIssue('D:\\models'), C.destIssue(''), C.destIssue('D:/nul') === C.parseDest('D:/nul').issue], [null, '받을 폴더를 적으세요', true]);
+eq('unc dest in command', C.planExport([g8], () => [], '\\\\nas\\share\\hf').items[0].cmds.download.endsWith('--local-dir "//nas/share/hf/Qwen/Qwen3-8B-GGUF"'), true);
+eq('reserved dest refused in plan', C.planExport([g8], () => [], 'D:/con/hf').skipped[0].reason.startsWith('받을 폴더: '), true);
+
+// winSegmentIssue / winPathIssue (shared by the destination check and the file-name warning)
+for (const bad of ['a<b', 'a>b', 'a:b', 'a"b', 'a|b', 'a?b', 'a*b', 'a\u0001b', 'x.', 'x ', 'CON', 'con.txt', 'Lpt9.bin', 'nul.tar.gz', 'COM1'])
+  ok('winSegmentIssue refuses ' + JSON.stringify(bad), C.winSegmentIssue(bad));
+for (const good of ['console', 'com10', 'lpt', 'aux_data', 'a.b', '한글', 'README.md', '.gitattributes'])
+  eq('winSegmentIssue allows ' + JSON.stringify(good), C.winSegmentIssue(good), null);
+eq('winPathIssue nested', [!!C.winPathIssue('sub/nul.txt'), !!C.winPathIssue('sub dir/ok.gguf'), !!C.winPathIssue('dir./x')], [true, false, true]);
+
+// argv is what hf receives; cmds (one line) are rendered from it
+const tokens = (line) => [...line.matchAll(/"([^"]*)"|(\S+)/g)].map((x) => (x[1] !== undefined ? x[1] : x[2]));
+const ghostRowW = C.normalizeRow({ ...snap.rows[1], id: 'test/ghost-row', sha: '1234567', files: [{ path: 'ghost Q4 (1).gguf', size: 9, sha256: null }] });
+const argvPlan = C.planExport([g8, ghostRowW, uns], (id) => (id === g8.id ? ['Qwen3-8B-Q4_K_M.gguf'] : id === ghostRowW.id ? ['ghost Q4 (1).gguf'] : []), 'D:\\hf');
+eq('argv download', argvPlan.items[0].argv.download, ['download', 'Qwen/Qwen3-8B-GGUF', '--include', 'Qwen3-8B-Q4_K_M.gguf', '--include', 'README.md', '--include', 'LICENSE*', '--include', '*.json', '--revision', SHA, '--local-dir', 'D:/hf/Qwen/Qwen3-8B-GGUF']);
+eq('argv verify', argvPlan.items[0].argv.verify, ['cache', 'verify', 'Qwen/Qwen3-8B-GGUF', '--revision', SHA, '--local-dir', 'D:/hf/Qwen/Qwen3-8B-GGUF']);
+eq('argv without sha', argvPlan.items[2].argv.verify, ['cache', 'verify', 'unsloth/Qwen3-4B-Instruct-2507-GGUF', '--local-dir', 'D:/hf/unsloth/Qwen3-4B-Instruct-2507-GGUF']);
+eq('item target / pickedPaths', [argvPlan.items[0].target, argvPlan.items[0].pickedPaths, argvPlan.items[2].pickedPaths], ['D:/hf/Qwen/Qwen3-8B-GGUF', ['Qwen3-8B-Q4_K_M.gguf'], []]);
+for (const it of argvPlan.items) {
+  eq('cmds.download matches argv ' + it.row.id, tokens(it.cmds.download), ['hf'].concat(it.argv.download));
+  eq('cmds.verify matches argv ' + it.row.id, tokens(it.cmds.verify), ['hf'].concat(it.argv.verify));
+}
+ok('numeric-looking sha is quoted', argvPlan.items[1].cmds.download.includes('--revision "1234567"') && argvPlan.items[1].cmds.verify.includes('--revision "1234567"'));
+ok('repo id stays bare', argvPlan.items[1].cmds.download.startsWith('hf download test/ghost-row --include "ghost Q4 (1).gguf"'));
+
+// scriptFor: bash
+const metaW = { createdAt: '2026-12-14T10:00:00.000Z', snapshotGeneratedAt: snap.generatedAt };
+const shW = C.scriptFor('bash', argvPlan, metaW);
+eq('bash script fields', [shW.shell, shW.filename, shW.bom, shW.eol, shW.runHint], ['bash', 'backup.sh', false, '\n', 'bash backup.sh']);
+eq('backupScript is scriptFor bash', C.backupScript(argvPlan, metaW), shW.text);
+ok('bash script has no CR', !shW.text.includes('\r'));
+ok('bash script quotes sha', shW.text.includes('--revision "' + SHA + '"'));
+ok('bash summary text', shW.text.includes('  echo "Failed: ${#failed[@]} of 3"') && shW.text.includes('  echo "All 3 item(s) done."'));
+
+// scriptFor: PowerShell
+const psW = C.scriptFor('powershell', argvPlan, metaW);
+const psText = psW.text;
+const psLines = psText.split('\r\n');
+eq('ps script fields', [psW.shell, psW.filename, psW.bom, psW.eol, psW.runHint], ['powershell', 'backup.ps1', true, '\r\n', 'powershell -ExecutionPolicy Bypass -File .\\backup.ps1']);
+ok('ps text has no BOM character', !psText.includes('\uFEFF'));
+ok('ps every line break is CRLF', !/[^\r]\n/.test(psText) && !psText.startsWith('\n') && psText.endsWith('\r\n'));
+eq('ps first line', psLines[0], 'param([switch]$NoPause)');
+ok('ps header comments', psText.includes('\r\n# Generated at: 2026-12-14T10:00:00.000Z\r\n') && psText.includes('\r\n# Items: 3 | Total size: ') && psText.includes('\r\n# Run: powershell -ExecutionPolicy Bypass -File .\\backup.ps1\r\n'));
+ok('ps hf check', psText.includes('if (-not (Get-Command hf -ErrorAction SilentlyContinue)) {'));
+ok('ps install hints', psText.includes("  Write-Host '  pip install -U huggingface_hub'") && psText.includes('  Write-Host \'  powershell -ExecutionPolicy ByPass -c "irm https://hf.co/cli/install.ps1 | iex"\''));
+const hfCheckEnd = psLines.indexOf('  exit 1');
+ok('ps hf check exits 1 before any download', hfCheckEnd > 0 && psLines.findIndex((l) => l.startsWith('& hf download')) > hfCheckEnd);
+ok('ps download line in single quotes', psLines.includes("& hf download 'Qwen/Qwen3-8B-GGUF' --include 'Qwen3-8B-Q4_K_M.gguf' --include 'README.md' --include 'LICENSE*' --include '*.json' --revision '" + SHA + "' --local-dir 'D:/hf/Qwen/Qwen3-8B-GGUF'"));
+ok('ps verify line in single quotes', psLines.includes("  & hf cache verify 'unsloth/Qwen3-4B-Instruct-2507-GGUF' --local-dir 'D:/hf/unsloth/Qwen3-4B-Instruct-2507-GGUF'"));
+ok('ps download exit code checked', psLines.filter((l) => l === 'if ($LASTEXITCODE -ne 0) {').length === 3);
+ok('ps file test', psText.includes("if (-not (Test-Path -LiteralPath 'D:/hf/test/ghost-row/ghost Q4 (1).gguf' -PathType Leaf)) { Write-Host 'missing file: ghost Q4 (1).gguf'; $missing = $true }"));
+ok('ps failure reasons', ["$failed += 'Qwen/Qwen3-8B-GGUF (download)'", "$failed += 'Qwen/Qwen3-8B-GGUF (missing file)'", "if ($LASTEXITCODE -ne 0) { $failed += 'Qwen/Qwen3-8B-GGUF (verify)' }"].every((s) => psText.includes(s)));
+ok('ps summary', psText.includes("  Write-Host 'All 3 item(s) done.'") && psText.includes("  Write-Host ('Failed: ' + $failed.Count + ' of 3')") && psText.includes("  foreach ($f in $failed) { Write-Host ('  ' + $f) }"));
+ok('ps ends with pause then exit code', psLines.slice(-3).join('|') === 'Wait-BeforeExit|exit $exitCode|');
+ok('ps pause honours -NoPause and is guarded', psText.includes('  if ($NoPause) { return }') && /try \{\r\n[^\r]*\r\n {4}\[void\]\(Read-Host 'Press Enter to close'\)\r\n {2}\} catch \{/.test(psText));
+ok('ps sets ErrorActionPreference', psText.includes("$ErrorActionPreference = 'Continue'"));
+// Data only ever appears inside single quotes: double quotes are limited to comments and the fixed installer hint.
+ok('ps double quotes only in comments and installer hint', psLines.filter((l) => l.includes('"')).every((l) => l.startsWith('#') || l.trimStart().startsWith('# ') || l.includes('irm https://hf.co/cli/install.ps1')));
+ok('ps no expandable strings with $ data', !psLines.some((l) => !l.trimStart().startsWith('#') && /"[^"]*\$/.test(l)));
+// Escaping is applied even though the allow-lists already refuse quotes.
+const quotePlan = { items: [{ row: { id: "o/it's" }, target: "D:/x'y\u2019z", pickedPaths: ["a'b.gguf"], sizeBytes: 1,
+  argv: { download: ['download', "o/it's", '--include', "a'b.gguf", '--local-dir', "D:/x'y\u2019z"], verify: ['cache', 'verify', "o/it's", '--local-dir', "D:/x'y\u2019z"] } }] };
+const qps = C.scriptFor('powershell', quotePlan, metaW).text;
+ok('ps doubles single quotes', qps.includes("& hf download 'o/it''s' --include 'a''b.gguf' --local-dir 'D:/x''y\u2019\u2019z'") && qps.includes("Test-Path -LiteralPath 'D:/x''y\u2019\u2019z/a''b.gguf'") && qps.includes("$failed += 'o/it''s (download)'"));
+let unknownShell = null;
+try { C.scriptFor('cmd', argvPlan, metaW); } catch (e) { unknownShell = e.name; }
+eq('scriptFor unknown shell throws', unknownShell, 'RangeError');
+fs.writeFileSync(path.join(scratch, 'backup.ps1'), '\uFEFF' + psText);
+
+// planWarnings
+const W = {
+  fat32: 'FAT32로 포맷된 드라이브에는 4 GB를 넘는 파일을 쓸 수 없습니다. NTFS나 exFAT 드라이브를 쓰세요.',
+  longpath: '전체 경로가 260자에 가깝거나 넘습니다. hf는 받을 수 있지만 탐색기나 다른 프로그램이 파일을 못 열 수 있습니다. 받을 폴더를 짧게 하세요(예: D:/hf).',
+  winname: '윈도우에서 저장할 수 없는 파일 이름이 들어 있습니다. 그 파일은 받지 못합니다.',
+  'relative-dest': REL_TEXT,
+  'many-items': '항목이 많으면 붙여 넣기보다 스크립트 저장을 쓰세요. 실패한 항목을 끝에 모아 보여 줍니다.',
+};
+const PS = { shell: 'powershell' };
+const BASH = { shell: 'bash' };
+const codes = (ws) => ws.map((w) => w.code);
+const warnOf = (ws, code) => ws.find((w) => w.code === code) || null;
+const q4b = byId.get('Qwen/Qwen3-4B-Instruct-2507');
+const smallPick = C.planExport([q4b], () => ['model-00003-of-00003.safetensors'], 'D:/hf');
+eq('warnings none for small pick on short drive path', C.planWarnings(smallPick, PS), []);
+const bigPick = C.planExport([g8, q4b], (id) => (id === g8.id ? ['Qwen3-8B-Q4_K_M.gguf'] : ['model-00003-of-00003.safetensors']), 'D:/hf');
+eq('fat32 for picked file > 4 GB', warnOf(C.planWarnings(bigPick, PS), 'fat32'), { code: 'fat32', message: W.fat32, ids: [g8.id] });
+eq('fat32 for bash too', codes(C.planWarnings(bigPick, BASH)), ['fat32']);
+eq('fat32 for whole repo with a big listed file', warnOf(C.planWarnings(C.planExport([uns], () => [], 'D:/hf'), BASH), 'fat32').ids, [uns.id]);
+const noList = (size) => C.normalizeRow({ ...snap.rows[1], id: 'test/no-list', sha: null, files: [], sizeBytes: size });
+eq('fat32 when the file list is unknown and the repo is big', codes(C.planWarnings(C.planExport([noList(5e9)], () => [], 'D:/hf'), BASH)), ['fat32']);
+eq('no fat32 when the file list is unknown and the repo is small', codes(C.planWarnings(C.planExport([noList(4e9)], () => [], 'D:/hf'), BASH)), []);
+const longDest = 'D:/' + 'a'.repeat(170);
+const longPlan = C.planExport([q4b], () => ['model-00003-of-00003.safetensors'], longDest);
+eq('longpath on PowerShell', warnOf(C.planWarnings(longPlan, PS), 'longpath'), { code: 'longpath', message: W.longpath, ids: [q4b.id] });
+eq('no longpath on bash', codes(C.planWarnings(longPlan, BASH)), []);
+const t0 = smallPick.items[0];
+eq('longpath threshold (target + 1 + longest + 38 > 240)', [t0.target.length + 1 + 'model-00003-of-00003.safetensors'.length + 38 > 240, codes(C.planWarnings(smallPick, PS)).includes('longpath')], [false, false]);
+const edgeDest = 'D:/' + 'b'.repeat(240 - 38 - 1 - 'model-00003-of-00003.safetensors'.length - '/Qwen/Qwen3-4B-Instruct-2507'.length - 3);
+const edgePlan = C.planExport([q4b], () => ['model-00003-of-00003.safetensors'], edgeDest);
+const edgeLen = edgePlan.items[0].target.length + 1 + 'model-00003-of-00003.safetensors'.length + 38;
+eq('longpath edge: 240 is fine, 241 warns', [edgeLen, codes(C.planWarnings(edgePlan, PS)).includes('longpath'), codes(C.planWarnings(C.planExport([q4b], () => ['model-00003-of-00003.safetensors'], edgeDest + 'c'), PS)).includes('longpath')], [240, false, true]);
+const winRow = C.normalizeRow({ ...snap.rows[1], id: 'test/winname', sha: null, sizeBytes: 3, files: [{ path: 'sub/nul.txt', size: 1, sha256: null }, { path: 'ok.gguf', size: 2, sha256: null }] });
+eq('winname on PowerShell', warnOf(C.planWarnings(C.planExport([winRow], () => [], 'D:/hf'), PS), 'winname'), { code: 'winname', message: W.winname, ids: [winRow.id] });
+eq('no winname on bash', codes(C.planWarnings(C.planExport([winRow], () => [], 'D:/hf'), BASH)), []);
+eq('no winname when only a safe file is picked', codes(C.planWarnings(C.planExport([winRow], () => ['ok.gguf'], 'D:/hf'), PS)), []);
+eq('relative-dest', warnOf(C.planWarnings(C.planExport([q4b], () => ['model-00003-of-00003.safetensors'], './hf-backup'), BASH), 'relative-dest'), { code: 'relative-dest', message: W['relative-dest'], ids: [] });
+eq('relative-dest for the default destination', codes(C.planWarnings(C.planExport([q4b], () => ['model-00003-of-00003.safetensors'], ''), PS)), ['relative-dest']);
+eq('no relative-dest for a rejected destination', codes(C.planWarnings(C.planExport([q4b], () => [], './nul'), PS)), []);
+const manyRows = (n) => Array.from({ length: n }, (_, i) => C.normalizeRow({ ...snap.rows[1], id: 'o/r' + i, sha: null, files: [{ path: 'm.gguf', size: 1, sha256: null }], sizeBytes: 1 }));
+eq('many-items above 20', warnOf(C.planWarnings(C.planExport(manyRows(21), () => [], 'D:/hf'), BASH), 'many-items'), { code: 'many-items', message: W['many-items'], ids: [] });
+eq('no many-items at 20', codes(C.planWarnings(C.planExport(manyRows(20), () => [], 'D:/hf'), BASH)), []);
+eq('warning order', codes(C.planWarnings(C.planExport(manyRows(20).concat([winRow, g8]), () => [], './' + 'z'.repeat(200)), PS)), ['fat32', 'longpath', 'winname', 'relative-dest', 'many-items']);
+
+// detectShell
+eq('detectShell', ['Win32', 'Windows', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Linux x86_64', 'MacIntel', 'macOS', 'Linux', 'Darwin', 'Windows'.toLowerCase(), '', undefined].map(C.detectShell),
+  ['powershell', 'powershell', 'powershell', 'bash', 'bash', 'bash', 'bash', 'bash', 'powershell', 'bash', 'bash']);
+
+// ---------- 15. bash: run the generated script and the copied commands with a fake hf (skipped when bash is missing)
+// Absolute path, so a run can use a PATH without hf (and without bash) to test the missing-hf branch.
+const bashProbe = spawnSync('bash', ['-c', 'command -v bash'], { encoding: 'utf8' });
+const bashPath = bashProbe.status === 0 ? bashProbe.stdout.trim() : '';
+if (bashProbe.error || !path.isAbsolute(bashPath)) {
+  out.push('bash not available: script execution tests skipped');
+} else {
+  const runRoot = path.resolve(scratch, 'bash-run-' + Date.now() + '-' + process.pid);
+  const bin = path.join(runRoot, 'bin');
+  fs.mkdirSync(bin, { recursive: true });
+  // Logs every argument vector; fails or skips file creation for the ids named in FAKE_HF_* variables.
+  fs.writeFileSync(path.join(bin, 'hf'), [
+    '#!/usr/bin/env bash',
+    '{ printf "%s\\n" "ARGV"; printf "%s\\n" "$@"; printf "%s\\n" "END"; } >> "$FAKE_HF_LOG"',
+    'if [ "$1" = download ]; then',
+    '  id=$2; shift 2; dir=; incs=()',
+    '  while [ $# -gt 0 ]; do case "$1" in --include) incs+=("$2"); shift 2;; --local-dir) dir=$2; shift 2;; *) shift;; esac; done',
+    '  [ "$id" = "${FAKE_HF_FAIL_DOWNLOAD:-}" ] && exit 3',
+    '  if [ "$id" != "${FAKE_HF_NOCREATE:-}" ]; then',
+    '    mkdir -p "$dir"',
+    '    for p in "${incs[@]+"${incs[@]}"}"; do case "$p" in *"*"*) ;; *) mkdir -p "$(dirname "$dir/$p")"; : > "$dir/$p";; esac; done',
+    '  fi',
+    '  exit 0',
+    'fi',
+    'if [ "$1" = cache ] && [ "$2" = verify ]; then [ "$3" = "${FAKE_HF_FAIL_VERIFY:-}" ] && exit 4; exit 0; fi',
+    'exit 2',
+    '',
+  ].join('\n'), { mode: 0o755 });
+  const readLog = (file) => {
+    const vecs = [];
+    let cur = null;
+    for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+      if (line === 'ARGV') cur = [];
+      else if (line === 'END') { vecs.push(cur); cur = null; } else if (cur) cur.push(line);
+    }
+    return vecs;
+  };
+  const runBash = (name, script, extraEnv, pathDirs) => {
+    const dir = path.join(runRoot, name);
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, 'backup.sh');
+    fs.writeFileSync(file, script);
+    const log = path.join(dir, 'hf.log');
+    fs.writeFileSync(log, '');
+    const r = spawnSync(bashPath, [file], {
+      cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+      env: { PATH: pathDirs, HOME: dir, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8', FAKE_HF_LOG: log, ...extraEnv },
+    });
+    return { code: r.status, stdout: r.stdout, stderr: r.stderr, argv: readLog(log), dir };
+  };
+  const sysPath = bin + path.delimiter + (process.env.PATH || '');
+  const syn = spawnSync('bash', ['-n', path.join(scratch, 'backup.sh')], { stdio: 'ignore' });
+  eq('bash -n on generated backup.sh', syn.status, 0);
+
+  const dlFail = C.normalizeRow({ ...snap.rows[1], id: 'test/dl-fail', sha: null });
+  const missRow = C.normalizeRow({ ...snap.rows[1], id: 'test/missing', sha: null, files: [{ path: 'ghost Q4 (1).gguf', size: 9, sha256: null }] });
+  const vfFail = C.normalizeRow({ ...snap.rows[1], id: 'test/verify-fail', sha: '1234567' });
+  const runPlan = C.planExport([g8, dlFail, missRow, vfFail], (id) => (id === g8.id ? ['Qwen3-8B-Q4_K_M.gguf'] : id === missRow.id ? ['ghost Q4 (1).gguf'] : []), './hf-backup');
+  const mixed = runBash('mixed', C.scriptFor('bash', runPlan, metaW).text, { FAKE_HF_FAIL_DOWNLOAD: 'test/dl-fail', FAKE_HF_NOCREATE: 'test/missing', FAKE_HF_FAIL_VERIFY: 'test/verify-fail' }, sysPath);
+  eq('bash run: exit code 1 with failures', mixed.code, 1);
+  ok('bash run: progress lines', ['[1/4] Qwen/Qwen3-8B-GGUF', '[2/4] test/dl-fail', '[3/4] test/missing', '[4/4] test/verify-fail'].every((s) => mixed.stdout.includes(s + '\n')));
+  ok('bash run: failure summary', mixed.stdout.endsWith('\nFailed: 3 of 4\n  test/dl-fail (download)\n  test/missing (missing file)\n  test/verify-fail (verify)\n'));
+  ok('bash run: missing file reported', mixed.stderr.includes('missing file: ghost Q4 (1).gguf'));
+  ok('bash run: picked file created under the target', fs.existsSync(path.join(mixed.dir, 'hf-backup/Qwen/Qwen3-8B-GGUF/Qwen3-8B-Q4_K_M.gguf')));
+  const expectVecs = [
+    runPlan.items[0].argv.download, runPlan.items[0].argv.verify,
+    runPlan.items[1].argv.download,
+    runPlan.items[2].argv.download,
+    runPlan.items[3].argv.download, runPlan.items[3].argv.verify,
+  ];
+  eq('bash run: hf received exactly the argv', mixed.argv, expectVecs);
+  const okRun = runBash('success', C.scriptFor('bash', C.planExport([g8, uns], (id) => (id === g8.id ? ['Qwen3-8B-Q4_K_M.gguf'] : []), './hf-backup'), metaW).text, {}, sysPath);
+  eq('bash run: success exit code 0', okRun.code, 0);
+  ok('bash run: success summary', okRun.stdout.endsWith('\nAll 2 item(s) done.\n'));
+  const noHf = runBash('no-hf', C.scriptFor('bash', runPlan, metaW).text, {}, path.join(runRoot, 'empty-path'));
+  eq('bash run: hf missing -> exit 1, nothing run', [noHf.code, noHf.argv.length], [1, 0]);
+  ok('bash run: hf missing -> install hint', noHf.stderr.includes('hf CLI not found.') && noHf.stderr.includes('  pip install -U huggingface_hub'));
+  // The copied commands (one line each) must deliver the same argv through bash quoting.
+  const pasted = runBash('pasted', C.commandsText(argvPlan), {}, sysPath);
+  eq('pasted commands: hf received the argv', pasted.argv, argvPlan.items.flatMap((it) => [it.argv.download, it.argv.verify]));
+  out.push('bash runs in ' + runRoot);
+}
 
 // ---------- 12. real responses saved by curl (optional)
 if (respDir && fs.existsSync(respDir)) {
