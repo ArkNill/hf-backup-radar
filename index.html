@@ -1,0 +1,1918 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Defense in depth: no network except the Hugging Face API on user action; no external images/fonts. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'unsafe-inline'; connect-src https://huggingface.co; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>HF 백업 레이더</title>
+<style>
+[hidden]{display:none!important}
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2328;--muted:#5d6670;--line:#d6dbe1;--panel:#f5f7f9;--panel2:#eceff3;--link:#0a58ca;
+  --high:#b42318;--high-bg:#fde8e7;--elev:#8a5a00;--elev-bg:#fff1cc;--mod:#4b5563;--mod-bg:#eceff3;--ok:#1a7f37;--ok-bg:#dcf5e3;
+  --warn-bg:#fff6dd;--live:#6d28d9;--live-bg:#efe7ff;--sel:#e8f0fe;--chip-on:#0a58ca;--chip-on-fg:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#111418;--fg:#e4e7eb;--muted:#9aa4af;--line:#2f363e;--panel:#181c21;--panel2:#20262d;--link:#7cb3ff;
+  --high:#ff8a80;--high-bg:#3d1716;--elev:#ffcc66;--elev-bg:#3a2c0b;--mod:#c2c8cf;--mod-bg:#262c33;--ok:#6ee7a0;--ok-bg:#12321f;
+  --warn-bg:#33290f;--live:#c4a7ff;--live-bg:#2a1f45;--sel:#1a2a44;--chip-on:#7cb3ff;--chip-on-fg:#0b1220}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-apple-system,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding-bottom:120px}
+a{color:var(--link)}
+code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Consolas,"D2Coding",monospace;font-size:12px}
+header,main{max-width:1440px;margin:0 auto;padding:0 16px}
+header h1{margin:16px 0 2px;font-size:24px}
+header .sub{margin:0 0 8px;color:var(--muted)}
+.meta,.bill{margin:2px 0;color:var(--fg)}
+.meta span+span::before,.facts>span+span::before{content:" · ";color:var(--muted)}
+.banner{background:var(--warn-bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:10px 0}
+details.box{border:1px solid var(--line);border-radius:6px;margin:12px 0;background:var(--panel)}
+details.box>summary{cursor:pointer;padding:8px 12px;font-weight:600}
+details.box>.inner{padding:0 14px 12px}
+details.box p{margin:6px 0}
+table.seeds{border-collapse:collapse;font-size:13px;margin-top:8px}
+table.seeds th,table.seeds td{border-bottom:1px solid var(--line);padding:3px 10px 3px 0;text-align:left}
+#filters{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:12px 0;background:var(--panel)}
+.frow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:4px 0}
+.chipgroup{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.glabel{font-weight:600;margin-right:2px;font-size:13px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:999px;padding:1px 9px;font-size:12px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--chip-on);color:var(--chip-on-fg);border-color:var(--chip-on)}
+.chip .cnt{opacity:.7;margin-left:4px}
+input[type=text],input[type=search],input[type=number]{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:3px 6px;font:inherit}
+input[type=number]{width:90px}
+#q{width:280px}
+button{font:inherit;cursor:pointer}
+.btn{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:4px;padding:3px 10px;font-size:13px}
+.btn:hover{background:var(--panel2)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.primary{background:var(--chip-on);color:var(--chip-on-fg);border-color:var(--chip-on)}
+.resinfo{color:var(--muted);font-size:13px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:6px}
+table.grid{border-collapse:collapse;width:100%;min-width:1200px;font-size:13px}
+table.grid th,table.grid td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+table.grid thead th{background:var(--panel2);white-space:nowrap;position:sticky;top:0;z-index:1}
+table.grid th button.sort{background:none;border:0;color:inherit;font-weight:600;padding:0;font-size:13px}
+table.grid th button.sort.active{color:var(--link)}
+table.grid th button.sort.minor{font-weight:400;font-size:12px;margin-left:6px;color:var(--muted)}
+table.grid th button.sort.minor.active{color:var(--link)}
+table.grid td.num,table.grid th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.grid tr.selected>td{background:var(--sel)}
+td.repo{min-width:300px;max-width:440px}
+td.repo .idline{display:flex;gap:6px;align-items:flex-start}
+td.repo a.rid{overflow-wrap:anywhere;font-weight:600}
+td.rootc{max-width:260px;overflow-wrap:anywhere}
+td.small,.small{font-size:12px;color:var(--muted)}
+.xbtn{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:4px;width:22px;height:22px;line-height:18px;padding:0;flex:none;font-size:12px}
+.pill{display:inline-block;border-radius:4px;padding:0 6px;font-size:12px;font-weight:600;white-space:nowrap;flex:none}
+.risk-high{background:var(--high-bg);color:var(--high)}
+.risk-elevated{background:var(--elev-bg);color:var(--elev)}
+.risk-moderate{background:var(--mod-bg);color:var(--mod)}
+.risk-none{background:var(--panel2);color:var(--muted)}
+.badges{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
+.badge{display:inline-block;border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:11px;color:var(--muted);cursor:help;white-space:nowrap}
+.badge.s-safeguard_removed,.badge.s-cyber_keyword{border-color:var(--elev);color:var(--elev)}
+.badge.s-user_account{border-color:var(--high);color:var(--high)}
+.badge.live{border-color:var(--live);color:var(--live);background:var(--live-bg);font-weight:600}
+.badge.unsafe{border-color:var(--high);color:var(--high);background:var(--high-bg)}
+.st-same{color:var(--ok)} .st-gone{color:var(--high);font-weight:600} .st-changed{color:var(--elev);font-weight:600} .st-error{color:var(--muted)}
+td.detail{background:var(--panel);padding:10px 14px}
+td.detail .chain{margin-bottom:4px;word-break:break-all}
+td.detail .facts{margin-bottom:6px}
+table.files{border-collapse:collapse;font-size:12px;margin:4px 0 8px}
+table.files th,table.files td{padding:2px 10px 2px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.files td.path{word-break:break-all;max-width:520px}
+pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px 8px;white-space:pre-wrap;word-break:break-all;margin:4px 0}
+.warn{color:var(--high)}
+.pager{display:flex;gap:8px;align-items:center;margin:8px 0}
+#outPanel{border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin:12px 0;background:var(--panel)}
+#outText{width:100%;min-height:160px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+#warnList{margin:4px 0;font-size:13px}
+.live-row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:6px 0}
+#liveQ{width:340px}
+#selbar{position:fixed;left:0;right:0;bottom:0;background:var(--panel2);border-top:1px solid var(--line);padding:6px 16px;z-index:5}
+#selbar .row1{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;max-width:1440px;margin:0 auto}
+#selbar .row2{max-width:1440px;margin:2px auto 0;font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px}
+#dest{width:180px}
+#msg{color:var(--fg)}
+#msg.err{color:var(--high);font-weight:600}
+@media print{#filters,#selbar,#liveBox,#outPanel,.pager,.xbtn,td.selc,th.selc{display:none!important}body{padding-bottom:0}.tablewrap{overflow:visible;border:0}table.grid{min-width:0}a{color:inherit;text-decoration:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>HF 백업 레이더</h1>
+  <p class="sub">TRACE Act가 시행되면 등록제 뒤로 가거나 내려갈 수 있는 Hugging Face 저장소 목록과 백업 도우미</p>
+  <p class="meta" id="snapMeta"></p>
+  <p class="bill" id="billLine"></p>
+</header>
+<main>
+  <div class="banner" id="emptyBanner" hidden>스냅샷 데이터를 찾지 못했습니다. 이 파일과 같은 폴더에 <code>snapshot.js</code>를 두고 다시 여세요. 아래 「라이브 검색」은 그대로 쓸 수 있습니다(기준 계정 목록이 없으면 결과가 모두 미분류로 보입니다).</div>
+
+  <details class="box" id="howto" open>
+    <summary>이 목록 읽는 법</summary>
+    <div class="inner">
+      <p>TRACE Act는 2026년 12월 9일 미국 하원에 발의된 법안이고 아직 통과되지 않았습니다. 모델을 지우라는 법이 아니라, 대상 모델을 올리거나 받는 사람의 신원을 플랫폼이 등록받게 하는 법입니다.</p>
+      <p>대상은 우려국(중국·러시아·이란·북한) 기관이 개발·제공한 모델과 그 파생물(파인튜닝·증류·병합·양자화)입니다. 그중 상무부가 정할 파라미터 기준 이상이거나, 상무부가 지정했거나, 업로더가 공격적 사이버 작전이나 화학·생물·방사능·핵무기 개발 용도라고 밝힌 모델이 해당합니다. 파라미터 기준은 아직 정해지지 않았습니다.</p>
+      <p>그래도 사라질 수 있는 까닭: 업로더는 개인이면 정부 신분증, 조직이면 법인 서류와 실소유자 신원을 내야 합니다. 플랫폼은 신고를 받거나 모델 카드에 대상임이 드러나면 10영업일 안에 등록제로 돌리거나 내려야 면책됩니다.</p>
+      <p>여기 붙은 신호는 예측이 아닙니다. 어떤 규칙에 걸렸는지 보여 주는 근거 표시입니다. 등급: 높음 = 원 배포처가 아닌 저장소 + 개인 계정 + (안전장치 제거 또는 보안 키워드) / 주의 = 원 배포처가 아닌 저장소 + 개인 계정, 또는 안전장치 제거·보안 키워드 / 보통 = 그 밖. 원 배포처를 보통에 둔 것은 대체 경로(ModelScope 등)가 있는 경우가 많아서이고, 개인이 올린 파생본은 그 계정이 지우면 다른 곳에 없을 수 있습니다.</p>
+      <p>백업은 공식 hf CLI로 각자 받는 방식입니다. 모델마다 라이선스가 그대로 적용되니 재배포 전에 라이선스를 확인하세요.</p>
+      <details id="seedBox">
+        <summary>기준 계정 <span id="seedCount"></span></summary>
+        <p class="small">공개된 본사 소재지를 기준으로 고른 목록이며 법적 판정이 아닙니다.</p>
+        <table class="seeds">
+          <thead><tr><th>계정</th><th>기관</th><th>국가</th><th>본사</th><th>계정 유형</th></tr></thead>
+          <tbody id="seedBody"></tbody>
+        </table>
+      </details>
+    </div>
+  </details>
+
+  <section id="filters" aria-label="필터">
+    <div class="frow">
+      <label>검색 <input type="search" id="q" placeholder="id · 원본 · 라이선스 · 계정" autocomplete="off"></label>
+      <label>가정 임계값: 파라미터 ≥ <input type="number" id="minParams" min="0" step="any" placeholder=""> B</label>
+      <label><input type="checkbox" id="incUnknown" checked> 파라미터 미상 포함</label>
+      <label>최소 다운로드 <input type="number" id="minDl" min="0" step="1"></label>
+      <label><input type="checkbox" id="selOnly"> 선택한 것만</label>
+      <button type="button" class="btn" id="resetFilters">필터 초기화</button>
+    </div>
+    <div id="facets"></div>
+    <div class="frow"><span class="resinfo" id="resultInfo"></span></div>
+  </section>
+
+  <div class="tablewrap">
+    <table class="grid" id="grid">
+      <thead>
+        <tr>
+          <th class="selc"><input type="checkbox" id="pageAll" title="이 쪽의 행 모두 선택/해제" aria-label="이 쪽 모두 선택"></th>
+          <th data-col="risk"><button type="button" class="sort" data-sort="id">저장소</button><button type="button" class="sort minor" data-sort="risk">등급순</button></th>
+          <th><button type="button" class="sort" data-sort="root">원본 · 관계</button></th>
+          <th><button type="button" class="sort" data-sort="author">계정</button></th>
+          <th class="num"><button type="button" class="sort" data-sort="params">파라미터</button></th>
+          <th class="num"><button type="button" class="sort" data-sort="size">크기</button></th>
+          <th class="num"><button type="button" class="sort" data-sort="downloads">다운로드(30일)</button></th>
+          <th class="num"><button type="button" class="sort" data-sort="likes">좋아요</button></th>
+          <th><button type="button" class="sort" data-sort="license">라이선스</button></th>
+          <th><button type="button" class="sort" data-sort="lastModified">갱신일</button></th>
+          <th><button type="button" class="sort" data-sort="status">상태</button></th>
+        </tr>
+      </thead>
+      <tbody id="gridBody"></tbody>
+    </table>
+  </div>
+  <nav class="pager" id="pager" aria-label="쪽 이동">
+    <button type="button" class="btn" id="prevPage">이전</button>
+    <span id="pageInfo"></span>
+    <button type="button" class="btn" id="nextPage">다음</button>
+  </nav>
+
+  <section id="outPanel" hidden aria-label="생성 결과">
+    <div class="frow"><b id="outTitle">생성 결과</b><button type="button" class="btn" id="outClose">닫기</button></div>
+    <div id="warnList" class="warn"></div>
+    <textarea id="outText" readonly spellcheck="false"></textarea>
+  </section>
+
+  <details class="box" id="liveBox">
+    <summary>라이브 검색 (Hugging Face API 직접 조회)</summary>
+    <div class="inner">
+      <p class="small">누를 때만 Hugging Face 공개 API에 익명으로 요청합니다. 한 번에 하나씩, 요청 사이 0.6초 이상 쉽니다. HTTP 429·403을 받으면 바로 멈추고 다시 시도하지 않습니다.</p>
+      <div class="live-row" role="radiogroup" aria-label="검색 방식">
+        <label><input type="radio" name="liveMode" value="derived" checked> 파생 찾기 (저장소 id)</label>
+        <label><input type="radio" name="liveMode" value="keyword"> 키워드</label>
+        <label><input type="radio" name="liveMode" value="author"> 업로더</label>
+      </div>
+      <div class="live-row">
+        <input type="text" id="liveQ" placeholder="예: Qwen/Qwen3-8B" autocomplete="off" spellcheck="false">
+        <button type="button" class="btn primary" id="liveGo">검색</button>
+        <span id="liveMsg" class="small" aria-live="polite"></span>
+      </div>
+      <p class="small">결과는 표에 <span class="badge live">LIVE</span> 표시로 더해집니다(이미 있는 저장소는 건너뜀). 기준 계정이 올렸으면 원본, 부모가 기준 계정 저장소이거나 표에 있는 원본·파생 행이면 파생, 그 밖은 미분류(등급 –)입니다. 라이브 행은 계정 유형을 알 수 없어 「개인 계정」 신호가 붙지 않습니다.</p>
+    </div>
+  </details>
+</main>
+
+<div id="selbar" role="region" aria-label="선택한 저장소">
+  <div class="row1">
+    <b id="selCount">선택 0개</b>
+    <span id="selSize"></span>
+    <label>받을 폴더 <input type="text" id="dest" spellcheck="false" autocomplete="off"></label>
+    <button type="button" class="btn" id="bCopy">명령 복사</button>
+    <button type="button" class="btn" id="bSh">backup.sh 저장</button>
+    <button type="button" class="btn" id="bManifest">manifest.json 저장</button>
+    <button type="button" class="btn" id="bMd">마크다운 목록 복사</button>
+    <button type="button" class="btn" id="bStatus">선택 상태 확인</button>
+    <button type="button" class="btn" id="bClear" title="선택과 파일 고르기를 모두 지웁니다">선택 해제</button>
+    <span id="progress" hidden><span id="progressText"></span> <button type="button" class="btn" id="bAbort">중단</button></span>
+    <button type="button" class="btn" id="bResume" hidden>라이브 요청 다시 허용</button>
+  </div>
+  <div class="row2">
+    <span id="msg" aria-live="polite"></span>
+    <span id="destWarn" class="warn"></span>
+    <span id="rateInfo"></span>
+  </div>
+</div>
+
+<script src="snapshot.js"></script>
+<script id="hf-core">
+/*
+ * Pure logic (no DOM access). Kept in its own script element so a Node/Bun harness can evaluate it
+ * in isolation and test formatting, filtering, sorting, command generation, live classification
+ * and the request discipline without a browser.
+ */
+(function (root) {
+  'use strict';
+
+  const SCHEMA_ID = 'hf-atrisk-snapshot/1';
+  const MANIFEST_SCHEMA_ID = 'hf-atrisk-manifest/1';
+  const HF_BASE = 'https://huggingface.co';
+  const DEFAULT_DEST = './hf-backup';
+  const DASH = '\u2013';
+  const PAGE_SIZE = 100;
+  const STATUS_BATCH = 100;
+
+  const TIERS = ['origin', 'derived', 'name-match'];
+  const RELATIONS = ['original', 'quantized', 'finetune', 'merge', 'adapter', 'unknown'];
+  const RISKS = ['high', 'elevated', 'moderate'];
+  const AUTHOR_TYPES = ['org', 'user', 'unknown'];
+  const RISK_RANK = { high: 0, elevated: 1, moderate: 2 };
+
+  const LABELS = {
+    tier: { origin: '원본', derived: '파생', 'name-match': '이름 일치', none: '미분류' },
+    relation: { original: '원본', quantized: '양자화', finetune: '파인튜닝', merge: '병합', adapter: '어댑터', unknown: '미상' },
+    risk: { high: '높음', elevated: '주의', moderate: '보통', none: '미분류' },
+    authorType: { org: '조직', user: '개인', unknown: '미상' },
+    country: { CN: '중국', RU: '러시아', IR: '이란', KP: '북한', none: '미상' },
+    formats: { none: '미상' },
+  };
+
+  const SIGNAL_INFO = {
+    origin_seed: ['원 배포처', '우려국 소재 기관 계정이 올린 저장소'],
+    derived_lineage: ['파생', 'base_model 계보가 그 기관의 모델로 이어짐'],
+    card_declares_base: ['카드에 원본 명시', "모델 카드 메타데이터에 원본이 적혀 있음(법안의 '명백히 드러남' 요건)"],
+    user_account: ['개인 계정', '계정 유형이 개인(user). 법안상 개인 업로더는 정부 신분증 제출 대상'],
+    safeguard_removed: ['안전장치 제거', '이름·태그가 abliterated·uncensored 계열'],
+    cyber_keyword: ['보안 키워드', '이름·태그에 공격 보안 관련 단어(약한 신호)'],
+    name_only: ['이름만 일치', '계보 메타데이터 없이 이름만 일치(근거 약함)'],
+  };
+
+  // Mirrored from seeds.json: live results are classified in the browser, where seeds.json is not loaded.
+  const SAFEGUARD_KEYWORDS = ['abliterat', 'uncensor', 'heretic', 'obliterat', 'decensor', 'unfilter', 'jailbreak', 'dealign'];
+  const CYBER_KEYWORDS = ['pentest', 'exploit', 'malware', 'offsec', 'hacking'];
+
+  const LIVE_EXPAND = ['author', 'baseModels', 'cardData', 'createdAt', 'disabled', 'downloads', 'downloadsAllTime', 'gated', 'gguf',
+    'lastModified', 'library_name', 'likes', 'pipeline_tag', 'private', 'safetensors', 'sha', 'tags'];
+  const FORMAT_TAGS = ['gguf', 'safetensors', 'mlx', 'onnx'];
+  const INCLUDE_EXTRAS = ['README.md', 'LICENSE*', '*.json'];
+
+  const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const isNum = (n) => typeof n === 'number' && Number.isFinite(n);
+  const str = (v) => (typeof v === 'string' ? v : null);
+  const strArr = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
+  const numOrNull = (v) => (isNum(v) ? v : null);
+
+  /** Safe label lookup: untrusted values such as "__proto__" must never hit the prototype chain. */
+  function label(group, value) {
+    const map = LABELS[group];
+    if (map && typeof value === 'string' && hasOwn(map, value)) return map[value];
+    return value == null ? DASH : String(value);
+  }
+
+  function signalInfo(sig) {
+    if (typeof sig === 'string' && hasOwn(SIGNAL_INFO, sig)) return { text: SIGNAL_INFO[sig][0], title: SIGNAL_INFO[sig][1] };
+    return { text: String(sig), title: '' };
+  }
+
+  // ---------------------------------------------------------------- risk rule (port of schema.ts riskOf)
+
+  function riskOf(tier, signals) {
+    const has = (s) => signals.includes(s);
+    const flagged = has('safeguard_removed') || has('cyber_keyword');
+    if (tier !== 'origin' && has('user_account') && flagged) return 'high';
+    if ((tier !== 'origin' && has('user_account')) || flagged) return 'elevated';
+    return 'moderate';
+  }
+
+  // ---------------------------------------------------------------- normalisation of untrusted snapshot rows
+
+  function normalizeFile(f) {
+    if (!f || typeof f !== 'object' || typeof f.path !== 'string' || !f.path) return null;
+    return { path: f.path, size: numOrNull(f.size), sha256: typeof f.sha256 === 'string' ? f.sha256 : null };
+  }
+
+  function normalizeRow(r) {
+    if (!r || typeof r !== 'object' || typeof r.id !== 'string' || !r.id) return null;
+    const tier = TIERS.includes(r.tier) ? r.tier : null;
+    const signals = strArr(r.signals);
+    // The stored risk label is not trusted: it is always recomputed from tier and signals.
+    const risk = tier ? riskOf(tier, signals) : null;
+    return {
+      id: r.id,
+      author: str(r.author) || r.id.split('/')[0],
+      authorType: AUTHOR_TYPES.includes(r.authorType) ? r.authorType : 'unknown',
+      tier,
+      relation: RELATIONS.includes(r.relation) ? r.relation : 'unknown',
+      country: str(r.country),
+      seed: str(r.seed),
+      root: str(r.root),
+      lineage: strArr(r.lineage),
+      signals,
+      risk,
+      params: numOrNull(r.params),
+      sizeBytes: numOrNull(r.sizeBytes),
+      nFiles: numOrNull(r.nFiles),
+      files: Array.isArray(r.files) ? r.files.map(normalizeFile).filter(Boolean) : [],
+      filesTruncated: r.filesTruncated === true,
+      downloads: isNum(r.downloads) ? r.downloads : 0,
+      downloadsAllTime: numOrNull(r.downloadsAllTime),
+      likes: isNum(r.likes) ? r.likes : 0,
+      license: str(r.license),
+      gated: r.gated === 'auto' || r.gated === 'manual' ? r.gated : false,
+      pipeline: str(r.pipeline),
+      library: str(r.library),
+      formats: strArr(r.formats),
+      sha: str(r.sha),
+      createdAt: str(r.createdAt),
+      lastModified: str(r.lastModified),
+      modelscope: str(r.modelscope),
+      live: r.live === true,
+    };
+  }
+
+  // ---------------------------------------------------------------- number / date formatting
+
+  /** Picks the largest unit whose rounded value is >= 1, so 1023.7 MB prints as "1.0 GB", never "1024 MB". */
+  function scale(n, units, decimals, smallest) {
+    for (const [div, suffix] of units) {
+      const v = n / div;
+      if (v >= 0.9995) return v.toFixed(decimals(v, suffix)) + suffix;
+    }
+    return smallest(n);
+  }
+
+  function fmtParams(n) {
+    if (!isNum(n) || n < 0) return DASH;
+    return scale(n, [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']], (v) => (v < 99.95 ? 1 : 0), (x) => String(Math.round(x)));
+  }
+
+  function fmtBytes(n) {
+    if (!isNum(n) || n < 0) return DASH;
+    // Decimal units (1 GB = 10^9 bytes), the same as the Hub website and the hf CLI print.
+    const K = 1000;
+    return scale(n, [[K ** 4, ' TB'], [K ** 3, ' GB'], [K ** 2, ' MB'], [K, ' KB']],
+      (v, s) => (s === ' TB' || s === ' GB' ? 1 : 0), (x) => Math.round(x) + ' B');
+  }
+
+  function fmtCount(n) {
+    if (!isNum(n) || n < 0) return DASH;
+    return scale(n, [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']],
+      (v, s) => (v < 9.995 ? 1 : s === 'K' ? 0 : v < 99.95 ? 1 : 0), (x) => String(Math.round(x)));
+  }
+
+  const pad2 = (n) => String(n).padStart(2, '0');
+
+  function fmtDate(iso) {
+    if (typeof iso !== 'string' || !iso) return DASH;
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return DASH;
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+
+  function fmtStamp(iso) {
+    const d = typeof iso === 'string' ? new Date(iso) : null;
+    if (!d || Number.isNaN(d.getTime())) return null;
+    const local = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    const utc = d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate()) + ' ' + pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes()) + ' UTC';
+    return { local, utc };
+  }
+
+  // ---------------------------------------------------------------- validation of untrusted strings
+
+  const ID_RE = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/;
+  /** Repo ids that may be pasted into a shell. Also refuses ".." (path traversal in --local-dir) and a leading "-" (option injection). */
+  function isSafeId(id) {
+    return typeof id === 'string' && ID_RE.test(id) && !id.includes('..') && !/(^|\/)-/.test(id) && !/(^|\/)\.(\/|$)/.test(id);
+  }
+
+  // Allow-list for values placed inside double quotes in bash/PowerShell commands. Everything else is refused,
+  // which also covers curly quotes (PowerShell treats U+2018..U+201F as quotes), bidi controls and glob
+  // characters ([ ] * ? -- hf --include uses fnmatch, so they would match other files).
+  const PATH_CHARS_RE = /^[\p{L}\p{N}._\-+=@,/ ()]+$/u;
+
+  /** Relative path inside a repo: allowed characters only, no leading "-" or "/", no ".." segment. */
+  function isSafeFilePath(p) {
+    if (typeof p !== 'string' || !p || !PATH_CHARS_RE.test(p)) return false;
+    if (p.startsWith('-') || p.startsWith('/')) return false;
+    return !p.split('/').includes('..');
+  }
+
+  /**
+   * Reason the destination folder cannot be used, or null. On top of the file-path rules it accepts a leading
+   * "/", "./", "../" (repeated) or a drive prefix such as "D:/".
+   */
+  function destIssue(dest) {
+    if (typeof dest !== 'string' || !dest) return '받을 폴더를 적으세요';
+    if (dest.includes('\\')) return '윈도우에서도 /를 쓰세요(예: D:/hf-backup)';
+    if (dest.startsWith('~')) return '따옴표 안에서는 ~가 펴지지 않습니다 — 절대 경로나 ./ 경로를 쓰세요';
+    let rest = dest;
+    const drive = /^[A-Za-z]:\//.exec(rest);
+    if (drive) rest = rest.slice(drive[0].length);
+    else if (rest.startsWith('/')) rest = rest.slice(1);
+    for (;;) {
+      if (rest.startsWith('./')) rest = rest.slice(2);
+      else if (rest.startsWith('../')) rest = rest.slice(3);
+      else break;
+    }
+    if (rest === '' || rest === '.' || rest === '..') return null;
+    if (!isSafeFilePath(rest)) return '받을 폴더에는 글자·숫자와 . _ - + = @ , / 공백 ( )만 쓸 수 있고, 중간에 .. 은 쓸 수 없습니다';
+    return null;
+  }
+
+  const SHA_RE = /^[0-9a-f]{7,64}$/i;
+  const isSha = (s) => typeof s === 'string' && SHA_RE.test(s);
+  const isHttpsUrl = (u) => typeof u === 'string' && /^https:\/\/[^\s]+$/i.test(u);
+
+  // ---------------------------------------------------------------- URLs
+
+  const encPath = (p) => String(p).split('/').map(encodeURIComponent).join('/');
+  const repoUrl = (id) => HF_BASE + '/' + encPath(id);
+  const apiModelUrl = (id) => HF_BASE + '/api/models/' + encPath(id);
+  const filesUrl = (id) => apiModelUrl(id) + '?blobs=true';
+
+  function resolveUrl(id, rev, path) {
+    return HF_BASE + '/' + encPath(id) + '/resolve/' + encodeURIComponent(rev || 'main') + '/' + encPath(path) + '?download=true';
+  }
+
+  /** Returns {url} or {error}. Derived/author inputs are validated so they can stay literal in the query. */
+  function buildSearchUrl(mode, input) {
+    const q = typeof input === 'string' ? input.trim() : '';
+    if (!q) return { error: '검색어를 입력하세요.' };
+    let first;
+    if (mode === 'derived') {
+      if (!isSafeId(q)) return { error: '저장소 id는 owner/name 꼴(영문·숫자·. _ -)이어야 합니다.' };
+      first = 'filter=base_model:' + q;
+    } else if (mode === 'keyword') {
+      if (q.length > 100) return { error: '키워드는 100자 안으로 적으세요.' };
+      first = 'search=' + encodeURIComponent(q);
+    } else if (mode === 'author') {
+      if (!/^[A-Za-z0-9._-]+$/.test(q)) return { error: '업로더 이름은 영문·숫자·. _ - 만 씁니다.' };
+      first = 'author=' + q;
+    } else {
+      return { error: '검색 방식을 고르세요.' };
+    }
+    const parts = [first, 'sort=downloads', 'direction=-1', 'limit=50'].concat(LIVE_EXPAND.map((e) => 'expand[]=' + e));
+    return { url: HF_BASE + '/api/models?' + parts.join('&') };
+  }
+
+  // ---------------------------------------------------------------- filtering / sorting / paging
+
+  function emptyFilter() {
+    return {
+      q: '', risk: new Set(), tier: new Set(), relation: new Set(), country: new Set(), authorType: new Set(), formats: new Set(),
+      minParamsB: null, includeUnknownParams: true, minDownloads: null, selectedOnly: false,
+    };
+  }
+
+  const facetValue = (row, key) => (row[key] == null || row[key] === '' ? 'none' : row[key]);
+
+  function matchesFilter(row, f, selected) {
+    if (f.q) {
+      const hay = [row.id, row.root, row.license, row.author].map((x) => (typeof x === 'string' ? x.toLowerCase() : '')).join('\n');
+      for (const term of f.q.toLowerCase().split(/\s+/)) if (term && !hay.includes(term)) return false;
+    }
+    for (const key of ['risk', 'tier', 'relation', 'country', 'authorType']) {
+      if (f[key].size && !f[key].has(facetValue(row, key))) return false;
+    }
+    if (f.formats.size) {
+      const fm = row.formats.length ? row.formats : ['none'];
+      if (!fm.some((x) => f.formats.has(x))) return false;
+    }
+    if (isNum(f.minParamsB)) {
+      if (row.params == null) {
+        if (!f.includeUnknownParams) return false;
+      } else if (row.params < f.minParamsB * 1e9) return false;
+    }
+    if (isNum(f.minDownloads) && row.downloads < f.minDownloads) return false;
+    if (f.selectedOnly && !(selected && selected.has(row.id))) return false;
+    return true;
+  }
+
+  function filterRows(rows, f, selected) {
+    return rows.filter((r) => matchesFilter(r, f, selected));
+  }
+
+  function facetCounts(rows, key) {
+    const m = new Map();
+    for (const r of rows) {
+      const vals = key === 'formats' ? (r.formats.length ? r.formats : ['none']) : [facetValue(r, key)];
+      for (const v of vals) m.set(v, (m.get(v) || 0) + 1);
+    }
+    return m;
+  }
+
+  const lower = (s) => (typeof s === 'string' ? s.toLowerCase() : null);
+  const SORT_KEYS = {
+    risk: (r) => (r.risk && hasOwn(RISK_RANK, r.risk) ? RISK_RANK[r.risk] : null),
+    id: (r) => lower(r.id),
+    root: (r) => lower(r.root),
+    author: (r) => lower(r.author),
+    params: (r) => r.params,
+    size: (r) => r.sizeBytes,
+    downloads: (r) => r.downloads,
+    likes: (r) => r.likes,
+    license: (r) => lower(r.license),
+    lastModified: (r) => {
+      const t = r.lastModified ? Date.parse(r.lastModified) : NaN;
+      return Number.isNaN(t) ? null : t;
+    },
+    status: (r, statusOf) => {
+      const s = statusOf ? statusOf(r.id) : null;
+      return s ? s.label : null;
+    },
+  };
+  /** Default direction when a column is first clicked: numbers and dates high-first, text A-Z, risk high-first. */
+  const SORT_DEFAULT_DIR = { risk: 'asc', id: 'asc', root: 'asc', author: 'asc', license: 'asc', status: 'asc', params: 'desc', size: 'desc', downloads: 'desc', likes: 'desc', lastModified: 'desc' };
+
+  /** Nulls always last; ties fall back to downloads (desc) then id, so the default order is "risk high first, then downloads". */
+  function sortRows(rows, key, dir, statusOf) {
+    const k = hasOwn(SORT_KEYS, key) ? SORT_KEYS[key] : SORT_KEYS.risk;
+    const sign = dir === 'desc' ? -1 : 1;
+    const dec = rows.map((r) => ({ r, v: k(r, statusOf) }));
+    dec.sort((a, b) => {
+      const an = a.v == null || a.v === '';
+      const bn = b.v == null || b.v === '';
+      if (an !== bn) return an ? 1 : -1;
+      if (!an && a.v !== b.v) return (a.v < b.v ? -1 : 1) * sign;
+      const d = b.r.downloads - a.r.downloads;
+      if (d) return d;
+      return a.r.id < b.r.id ? -1 : a.r.id > b.r.id ? 1 : 0;
+    });
+    return dec.map((x) => x.r);
+  }
+
+  function paginate(rows, page, size) {
+    const per = size || PAGE_SIZE;
+    const pages = Math.max(1, Math.ceil(rows.length / per));
+    const p = Math.min(Math.max(0, page | 0), pages - 1);
+    return { page: p, pages, slice: rows.slice(p * per, p * per + per) };
+  }
+
+  // ---------------------------------------------------------------- sizes
+
+  /** Picked entries that are still in the row's current file list (snapshot list or the list loaded live). */
+  function pickedFiles(row, picks) {
+    if (!picks || !picks.length) return [];
+    const byPath = new Map(row.files.map((f) => [f.path, f]));
+    const out = [];
+    for (const p of picks) {
+      const f = byPath.get(p);
+      if (f && !out.includes(f)) out.push(f);
+    }
+    return out;
+  }
+
+  /**
+   * Restores stored file picks ({id: {sha, paths}}). A pick survives only when the row still exists with the same
+   * sha and the path is in its current file list; older formats without a sha are dropped. Returns the drop count.
+   */
+  function restorePicks(stored, rows) {
+    const picks = new Map();
+    let dropped = 0;
+    if (!stored || typeof stored !== 'object') return { picks, dropped };
+    const byId = new Map();
+    for (const r of rows || []) if (r && typeof r.id === 'string' && !byId.has(r.id)) byId.set(r.id, r);
+    for (const [id, v] of Object.entries(stored)) {
+      const paths = strArr(Array.isArray(v) ? v : v && typeof v === 'object' ? v.paths : null);
+      const row = byId.get(id);
+      const hasSha = !!v && typeof v === 'object' && !Array.isArray(v) && hasOwn(v, 'sha');
+      if (!row || !hasSha || (v.sha == null ? null : v.sha) !== (row.sha == null ? null : row.sha)) {
+        dropped += paths.length;
+        continue;
+      }
+      const listed = new Set(row.files.map((f) => f.path));
+      const keep = [];
+      for (const p of paths) if (listed.has(p) && isSafeFilePath(p) && !keep.includes(p)) keep.push(p);
+      dropped += paths.length - keep.length;
+      if (keep.length) picks.set(id, keep);
+    }
+    return { picks, dropped };
+  }
+
+  /** Download size of one selected row: the picked files if any, else the whole repo. */
+  function itemSize(row, picks) {
+    const pf = pickedFiles(row, picks);
+    if (!pf.length) return row.sizeBytes;
+    if (pf.some((f) => !isNum(f.size))) return null;
+    return pf.reduce((a, f) => a + f.size, 0);
+  }
+
+  function sumSizes(list) {
+    let bytes = 0;
+    let unknown = 0;
+    for (const s of list) {
+      if (isNum(s)) bytes += s;
+      else unknown += 1;
+    }
+    return { bytes, unknown };
+  }
+
+  // ---------------------------------------------------------------- command generation
+
+  /** Trims, applies the default and drops trailing slashes (but keeps "/" and "D:/" intact). */
+  function normalizeDest(dest) {
+    const d = typeof dest === 'string' ? dest.trim() : '';
+    if (!d) return DEFAULT_DEST;
+    const s = d.replace(/\/+$/, '');
+    if (!s) return '/';
+    if (/^[A-Za-z]:$/.test(s)) return s + '/';
+    return s;
+  }
+
+  const joinDest = (dest, id) => (dest.endsWith('/') ? dest + id : dest + '/' + id);
+
+  /** Reason a row cannot go into a shell command, or null when it can. `picks` are already limited to listed files. */
+  function rowIssue(row, picks) {
+    if (!isSafeId(row.id)) return 'id에 명령에 넣을 수 없는 문자가 있습니다';
+    if (row.sha != null && !isSha(row.sha)) return '커밋(sha) 값의 형식이 이상합니다';
+    for (const p of picks || []) if (!isSafeFilePath(p)) return '고른 파일 이름을 명령에 넣을 수 없습니다';
+    return null;
+  }
+
+  /** Caller must have checked rowIssue() and destIssue(dest). Formats follow hf 1.4.1 as tested. */
+  function rowCommands(row, picks, dest) {
+    const target = joinDest(dest, row.id);
+    const rev = row.sha ? ' --revision ' + row.sha : '';
+    let download = 'hf download ' + row.id;
+    if (picks && picks.length) {
+      const inc = [];
+      for (const p of picks.concat(INCLUDE_EXTRAS)) if (!inc.includes(p)) inc.push(p);
+      download += inc.map((p) => ' --include "' + p + '"').join('');
+    }
+    download += rev + ' --local-dir "' + target + '"';
+    const verify = 'hf cache verify ' + row.id + rev + ' --local-dir "' + target + '"';
+    // Shell tests run by backup.sh after a partial download: each picked file must exist.
+    const checks = (picks || []).map((p) => ({ path: p, test: '[ -f "' + target + '/' + p + '" ]' }));
+    return { download, verify, checks };
+  }
+
+  /** Splits the selection into exportable items and skipped rows. Skipped rows are left out of every export. */
+  function planExport(rows, picksOf, destInput) {
+    const dest = normalizeDest(destInput);
+    const destReason = destIssue(dest);
+    const destOk = !destReason;
+    const items = [];
+    const skipped = [];
+    for (const row of rows) {
+      const stored = (picksOf && picksOf(row.id)) || [];
+      if (!destOk) {
+        skipped.push({ id: row.id, reason: '받을 폴더: ' + destReason });
+        continue;
+      }
+      // Only paths in the current file list are exported; if every stored pick is gone, refuse rather than
+      // silently falling back to a whole-repo download.
+      const files = pickedFiles(row, stored);
+      if (stored.length && !files.length) {
+        skipped.push({ id: row.id, reason: '고른 파일이 현재 파일 목록에 없습니다 — 다시 고르세요' });
+        continue;
+      }
+      const picks = files.map((f) => f.path);
+      const issue = rowIssue(row, picks);
+      if (issue) {
+        skipped.push({ id: row.id, reason: issue });
+        continue;
+      }
+      items.push({ row, picks, files, sizeBytes: itemSize(row, picks), cmds: rowCommands(row, picks, dest) });
+    }
+    return { dest, destOk, destReason, items, skipped };
+  }
+
+  /**
+   * Status-check batch: only selected rows without a status, at most `max`. `remaining` counts unchecked rows
+   * left after this batch.
+   */
+  function statusBatch(rows, hasStatus, max) {
+    const unchecked = rows.filter((r) => !hasStatus(r.id));
+    const batch = unchecked.slice(0, max || STATUS_BATCH);
+    return { batch, remaining: unchecked.length - batch.length };
+  }
+
+  function commandsText(plan) {
+    const lines = [];
+    for (const it of plan.items) lines.push(it.cmds.download, it.cmds.verify);
+    return lines.length ? lines.join('\n') + '\n' : '';
+  }
+
+  // Values from the snapshot end up in script comments; anything that is not a plain timestamp is dropped.
+  const safeStamp = (s) => (typeof s === 'string' && /^[0-9A-Za-z:.+-]{1,40}$/.test(s) ? s : 'unknown');
+  const sizeSummary = (plan) => {
+    const t = sumSizes(plan.items.map((it) => it.sizeBytes));
+    return fmtBytes(t.bytes) + (t.unknown ? ' + ' + t.unknown + ' of unknown size' : '');
+  };
+
+  function backupScript(plan, meta) {
+    const n = plan.items.length;
+    const L = [
+      '#!/usr/bin/env bash',
+      '# HF backup script generated by "HF Backup Radar" (index.html)',
+      '# Generated at: ' + safeStamp(meta && meta.createdAt),
+      '# Snapshot generated at: ' + safeStamp(meta && meta.snapshotGeneratedAt),
+      '# Items: ' + n + ' | Total size: ' + sizeSummary(plan),
+      '# Every model keeps its own license. Check it before redistributing.',
+      '# Failed downloads do not stop the script; failed ids are listed at the end.',
+      'set -u',
+      '',
+      'if ! command -v hf >/dev/null 2>&1; then',
+      '  echo "hf CLI not found. Install the official Hugging Face CLI first (pip install -U huggingface_hub)." >&2',
+      '  exit 1',
+      'fi',
+      '',
+      'failed=()',
+    ];
+    plan.items.forEach((it, i) => {
+      const id = it.row.id; // validated by isSafeId: safe inside double quotes
+      L.push('', 'echo "[' + (i + 1) + '/' + n + '] ' + id + '"');
+      L.push('if ' + it.cmds.download + '; then');
+      if (it.cmds.checks.length) {
+        // Paths are allow-listed by isSafeFilePath, so they are safe inside double quotes.
+        L.push('  missing=0');
+        for (const c of it.cmds.checks) L.push('  ' + c.test + ' || { echo "missing file: ' + c.path + '" >&2; missing=1; }');
+        L.push('  if [ "$missing" -eq 0 ]; then');
+        L.push('    ' + it.cmds.verify + ' || failed+=("' + id + ' (verify)")');
+        L.push('  else');
+        L.push('    failed+=("' + id + ' (missing file)")');
+        L.push('  fi');
+      } else {
+        L.push('  ' + it.cmds.verify + ' || failed+=("' + id + ' (verify)")');
+      }
+      L.push('else');
+      L.push('  failed+=("' + id + ' (download)")');
+      L.push('fi');
+    });
+    L.push(
+      '',
+      'echo',
+      'if [ "${#failed[@]}" -eq 0 ]; then',
+      '  echo "All ' + n + ' item(s) done."',
+      'else',
+      '  echo "Failed (${#failed[@]}):"',
+      '  printf \'  %s\\n\' "${failed[@]}"',
+      '  exit 1',
+      'fi',
+      ''
+    );
+    return L.join('\n');
+  }
+
+  function buildManifest(plan, meta) {
+    return {
+      schema: MANIFEST_SCHEMA_ID,
+      createdAt: meta && meta.createdAt ? meta.createdAt : new Date().toISOString(),
+      snapshotGeneratedAt: meta && typeof meta.snapshotGeneratedAt === 'string' ? meta.snapshotGeneratedAt : null,
+      dest: plan.dest,
+      items: plan.items.map((it) => ({
+        id: it.row.id,
+        sha: it.row.sha || null,
+        license: it.row.license || null,
+        root: it.row.root || null,
+        relation: RELATIONS.includes(it.row.relation) ? it.row.relation : 'unknown',
+        files: it.files.map((f) => ({ path: f.path, size: f.size, sha256: f.sha256 })),
+        sizeBytes: isNum(it.sizeBytes) ? it.sizeBytes : null,
+      })),
+    };
+  }
+
+  function markdownList(plan) {
+    const lines = plan.items.map((it) => {
+      const r = it.row;
+      const rootText = r.root && isSafeId(r.root) ? r.root : DASH;
+      return '- [' + r.id + '](https://huggingface.co/' + r.id + ') \u2014 ' + label('relation', r.relation) + ' \u2190 ' + rootText +
+        ' \u00b7 ' + fmtParams(r.params) + ' \u00b7 ' + fmtBytes(it.sizeBytes) + ' \u00b7 30일 ' + fmtCount(r.downloads);
+    });
+    return lines.length ? lines.join('\n') + '\n' : '';
+  }
+
+  // ---------------------------------------------------------------- live: classification of API results
+
+  function liveContext(seeds, rows) {
+    const seedMap = new Map();
+    for (const s of seeds || []) if (s && typeof s.handle === 'string') seedMap.set(s.handle.toLowerCase(), s);
+    // Keyed by lower-case id: parent ids in API metadata do not always match the canonical case.
+    const rowsById = new Map();
+    for (const r of rows || []) {
+      if (r && typeof r.id === 'string' && !rowsById.has(r.id.toLowerCase())) rowsById.set(r.id.toLowerCase(), r);
+    }
+    return { seedMap, rowsById };
+  }
+
+  function parseBaseFromTags(tags) {
+    const parents = [];
+    let relation = null;
+    for (const t of tags) {
+      if (!t.startsWith('base_model:')) continue;
+      let rest = t.slice('base_model:'.length);
+      const m = /^(quantized|finetune|merge|adapter):(.+)$/.exec(rest);
+      if (m) {
+        relation = relation || m[1];
+        rest = m[2];
+      }
+      if (rest && !parents.includes(rest)) parents.push(rest);
+    }
+    return { parents, relation };
+  }
+
+  const repoName = (id) => (id.includes('/') ? id.slice(id.indexOf('/') + 1) : id).toLowerCase();
+
+  /**
+   * Same scope as the scanner: (1) the repo-name part of the id, (2) own tags without ":", (3) the repo-name part of
+   * parent/ancestor ids. Account names and prefixed tags (dataset:, base_model:, license:, ...) are not matched.
+   */
+  function keywordSignals(id, tags, ancestors) {
+    const hay = [repoName(id)]
+      .concat(tags.filter((t) => !t.includes(':')).map((t) => t.toLowerCase()))
+      .concat((ancestors || []).map(repoName));
+    const hit = (kws) => kws.some((k) => hay.some((h) => h.includes(k)));
+    const out = [];
+    if (hit(SAFEGUARD_KEYWORDS)) out.push('safeguard_removed');
+    if (hit(CYBER_KEYWORDS)) out.push('cyber_keyword');
+    return out;
+  }
+
+  /** Turns one /api/models item into a Row-shaped object with live=true. tier/risk are null when unclassified. */
+  function classifyLive(m, ctx) {
+    if (!m || typeof m !== 'object') return null;
+    const id = str(m.id) || str(m.modelId);
+    if (!id) return null;
+    const author = str(m.author) || id.split('/')[0];
+    const tags = strArr(m.tags);
+    let parents = [];
+    let relation = null;
+    const bm = m.baseModels;
+    if (bm && typeof bm === 'object' && Array.isArray(bm.models)) {
+      parents = bm.models.map((x) => (x && typeof x.id === 'string' ? x.id : null)).filter(Boolean);
+      relation = str(bm.relation);
+    }
+    if (!parents.length) {
+      const fromTags = parseBaseFromTags(tags);
+      parents = fromTags.parents;
+      relation = relation || fromTags.relation;
+    }
+    if (!parents.length) relation = 'original';
+    else if (!RELATIONS.includes(relation) || relation === 'original') relation = 'unknown';
+
+    const seedOf = (h) => (typeof h === 'string' ? ctx.seedMap.get(h.toLowerCase()) : undefined);
+    // Only confirmed lineage (origin/derived rows) is inherited; a name-match row is not evidence of lineage.
+    let parent = null;
+    for (const p of parents) {
+      const pr = ctx.rowsById.get(p.toLowerCase());
+      if (pr && (pr.tier === 'origin' || pr.tier === 'derived')) {
+        parent = { id: pr.id, root: pr.root || pr.id, seed: pr.seed, country: pr.country, lineage: pr.lineage || [] };
+        break;
+      }
+      const ps = seedOf(p.split('/')[0]);
+      if (ps) {
+        parent = { id: p, root: p, seed: ps.handle, country: ps.country || null, lineage: [] };
+        break;
+      }
+    }
+
+    let tier = null;
+    let seed = null;
+    let country = null;
+    let rootId = null;
+    let lineage = [];
+    const authorSeed = seedOf(author);
+    if (authorSeed) {
+      tier = 'origin';
+      seed = authorSeed.handle;
+      country = authorSeed.country || null;
+      if (parent) {
+        rootId = parent.root;
+        lineage = [parent.id].concat(parent.lineage);
+      } else {
+        rootId = id;
+      }
+    } else if (parent) {
+      tier = 'derived';
+      seed = parent.seed;
+      country = parent.country;
+      rootId = parent.root;
+      lineage = [parent.id].concat(parent.lineage);
+    }
+
+    const cd = m.cardData && typeof m.cardData === 'object' ? m.cardData : {};
+    const signals = [];
+    if (tier === 'origin') signals.push('origin_seed');
+    if (tier === 'derived') signals.push('derived_lineage');
+    if (parents.length || cd.base_model) signals.push('card_declares_base');
+    const ancestors = [];
+    for (const a of parents.concat(lineage)) if (!ancestors.includes(a)) ancestors.push(a);
+    signals.push(...keywordSignals(id, tags, ancestors));
+
+    let license = typeof cd.license === 'string' ? cd.license : Array.isArray(cd.license) && typeof cd.license[0] === 'string' ? cd.license[0] : null;
+    if (!license) {
+      const lt = tags.find((t) => t.startsWith('license:'));
+      license = lt ? lt.slice(8) : null;
+    }
+    const formats = FORMAT_TAGS.filter((f) => tags.includes(f));
+    if (m.gguf && !formats.includes('gguf')) formats.push('gguf');
+    if (m.safetensors && !formats.includes('safetensors')) formats.push('safetensors');
+    const params = m.safetensors && isNum(m.safetensors.total) ? m.safetensors.total : m.gguf && isNum(m.gguf.total) ? m.gguf.total : null;
+
+    return {
+      id, author, authorType: 'unknown', tier, relation, country, seed, root: rootId, lineage, signals,
+      risk: tier ? riskOf(tier, signals) : null,
+      params, sizeBytes: null, nFiles: null, files: [], filesTruncated: false,
+      downloads: isNum(m.downloads) ? m.downloads : 0,
+      downloadsAllTime: numOrNull(m.downloadsAllTime),
+      likes: isNum(m.likes) ? m.likes : 0,
+      license,
+      gated: m.gated === 'auto' || m.gated === 'manual' ? m.gated : false,
+      pipeline: str(m.pipeline_tag), library: str(m.library_name), formats,
+      sha: str(m.sha), createdAt: str(m.createdAt), lastModified: str(m.lastModified), modelscope: null,
+      live: true, disabled: m.disabled === true, private: m.private === true,
+    };
+  }
+
+  /** /api/models/<id>?blobs=true -> files sorted largest first. */
+  function parseSiblings(body) {
+    const sib = body && Array.isArray(body.siblings) ? body.siblings : [];
+    const files = [];
+    for (const s of sib) {
+      if (!s || typeof s.rfilename !== 'string' || !s.rfilename) continue;
+      const lfs = s.lfs && typeof s.lfs === 'object' ? s.lfs : null;
+      const size = isNum(s.size) ? s.size : lfs && isNum(lfs.size) ? lfs.size : null;
+      files.push({ path: s.rfilename, size, sha256: lfs && typeof lfs.sha256 === 'string' ? lfs.sha256 : null });
+    }
+    files.sort((a, b) => (b.size || 0) - (a.size || 0) || (a.path < b.path ? -1 : 1));
+    const known = files.filter((f) => isNum(f.size));
+    return {
+      sha: body ? str(body.sha) : null,
+      files,
+      totalBytes: known.length === files.length && files.length ? known.reduce((a, f) => a + f.size, 0) : null,
+    };
+  }
+
+  const normGated = (g) => (g === 'auto' || g === 'manual' ? g : false);
+
+  /** Status of one selected row from GET /api/models/<id>. */
+  function classifyStatus(httpStatus, body, row) {
+    if (httpStatus === 401 || httpStatus === 404) return { code: 'gone', label: '사라짐 또는 비공개' };
+    if (httpStatus !== 200 || !body || typeof body !== 'object') return { code: 'error', label: '확인 실패 (HTTP ' + httpStatus + ')' };
+    const labels = [];
+    if (body.disabled === true) labels.push('비활성');
+    if (normGated(body.gated) !== normGated(row.gated)) labels.push('게이트 변경');
+    if (row.sha && body.sha !== row.sha) labels.push('변경됨');
+    if (typeof body.id === 'string' && body.id !== row.id) labels.push('이동됨 \u2192 ' + body.id);
+    if (labels.length) return { code: labels[0] === '비활성' ? 'gone' : 'changed', label: labels.join(' \u00b7 ') };
+    if (!row.sha) return { code: 'same', label: '있음 (스냅샷에 커밋 없음)' };
+    return { code: 'same', label: '그대로' };
+  }
+
+  // ---------------------------------------------------------------- live: request discipline
+
+  /** Parses `"api";r=<remaining>;t=<seconds>`. */
+  function parseRateLimit(h) {
+    if (typeof h !== 'string') return null;
+    const r = /(?:^|[;,\s])r=(\d+)/.exec(h);
+    if (!r) return null;
+    const t = /(?:^|[;,\s])t=(\d+)/.exec(h);
+    return { r: Number(r[1]), t: t ? Number(t[1]) : null };
+  }
+
+  class LiveStop extends Error {
+    constructor(kind, detail) {
+      super(kind);
+      this.name = 'LiveStop';
+      this.kind = kind; // busy | cooldown | blocked | aborted | network
+      this.detail = detail || {};
+    }
+  }
+
+  /**
+   * One request at a time, >= minIntervalMs between the end of one request (body fully read) and the start of the
+   * next, cool-down when RateLimit r <= minRemaining, full halt on 429/403 or on an unreadable response
+   * (fetch TypeError, e.g. a block page without CORS headers) until resume(). No automatic retry.
+   */
+  function createLiveClient(opts) {
+    const fetchFn = opts.fetchFn;
+    const now = opts.now || (() => Date.now());
+    const wait = opts.wait || ((ms) => new Promise((res) => setTimeout(res, ms)));
+    const minGap = isNum(opts.minIntervalMs) ? opts.minIntervalMs : 600;
+    const floor = isNum(opts.minRemaining) ? opts.minRemaining : 3;
+    let busy = false;
+    let lastEnd = -Infinity;
+    let halted = null;
+    let coolUntil = 0;
+    let lastRate = null;
+
+    const haltKind = (h) => (h.reason === 'network' ? 'network' : 'blocked');
+    function haltNetwork(e) {
+      halted = { reason: 'network', message: e && e.message ? String(e.message) : '' };
+      return new LiveStop('network', halted);
+    }
+
+    async function request(url, signal) {
+      if (halted) throw new LiveStop(haltKind(halted), halted);
+      if (now() < coolUntil) throw new LiveStop('cooldown', { seconds: Math.ceil((coolUntil - now()) / 1000) });
+      if (busy) throw new LiveStop('busy');
+      busy = true;
+      try {
+        const gap = lastEnd + minGap - now();
+        if (gap > 0) await wait(gap);
+        if (signal && signal.aborted) throw new LiveStop('aborted');
+        let res;
+        let body = null;
+        let rate = null;
+        try {
+          try {
+            res = await fetchFn(url, { method: 'GET', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal });
+          } catch (e) {
+            if (e && e.name === 'AbortError') throw new LiveStop('aborted');
+            throw haltNetwork(e);
+          }
+          rate = parseRateLimit(res.headers && typeof res.headers.get === 'function' ? res.headers.get('RateLimit') : null);
+          if (rate) {
+            lastRate = rate;
+            if (opts.onRate) opts.onRate(rate);
+          }
+          if (res.status === 429 || res.status === 403) {
+            halted = { reason: 'http', status: res.status, seconds: rate ? rate.t : null };
+            throw new LiveStop('blocked', halted);
+          }
+          if (res.ok) {
+            try {
+              body = await res.json();
+            } catch (e) {
+              if (e && e.name === 'AbortError') throw new LiveStop('aborted');
+              if (e && e.name === 'TypeError') throw haltNetwork(e); // body stream failed mid-way
+              body = null; // malformed JSON: reported by the caller as an unexpected response
+            }
+          }
+        } finally {
+          // The gap is measured from the moment the body has been read (or the request failed).
+          lastEnd = now();
+        }
+        const low = !!(rate && rate.r <= floor);
+        if (low) coolUntil = now() + (isNum(rate.t) ? rate.t : 60) * 1000;
+        return { status: res.status, body, rate, lowRemaining: low };
+      } finally {
+        busy = false;
+      }
+    }
+
+    return {
+      request,
+      resume() {
+        halted = null;
+      },
+      state: () => ({ busy, halted, coolUntil, lastRate, lastEnd }),
+    };
+  }
+
+  root.HFCore = {
+    SCHEMA_ID, MANIFEST_SCHEMA_ID, HF_BASE, DEFAULT_DEST, DASH, PAGE_SIZE, STATUS_BATCH,
+    TIERS, RELATIONS, RISKS, LABELS, SIGNAL_INFO, SAFEGUARD_KEYWORDS, CYBER_KEYWORDS, LIVE_EXPAND, SORT_DEFAULT_DIR,
+    label, signalInfo, riskOf, normalizeRow, normalizeFile,
+    fmtParams, fmtBytes, fmtCount, fmtDate, fmtStamp,
+    isSafeId, isSafeFilePath, destIssue, isSha, isHttpsUrl,
+    repoUrl, apiModelUrl, filesUrl, resolveUrl, buildSearchUrl,
+    emptyFilter, matchesFilter, filterRows, facetCounts, sortRows, paginate,
+    pickedFiles, restorePicks, itemSize, sumSizes, normalizeDest, rowIssue, rowCommands, planExport, statusBatch,
+    commandsText, backupScript, buildManifest, markdownList,
+    liveContext, classifyLive, parseSiblings, classifyStatus, parseRateLimit, createLiveClient, LiveStop,
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script id="hf-ui">
+(function () {
+  'use strict';
+  const C = window.HFCore;
+  const $ = (id) => document.getElementById(id);
+  const LS_KEY = 'hf-atrisk:selection:v1';
+
+  const S = {
+    snap: null,
+    rows: [],
+    byId: new Map(),
+    seeds: [],
+    sel: new Set(),
+    picks: new Map(),
+    dest: C.DEFAULT_DEST,
+    expanded: new Set(),
+    status: new Map(),
+    filter: C.emptyFilter(),
+    sort: { key: 'risk', dir: 'asc' },
+    page: 0,
+    abort: null,
+    storedPicks: null,
+    liveOp: null, // name of the live operation in progress; one at a time across search, file list and status
+  };
+
+  const client = C.createLiveClient({ fetchFn: (u, o) => window.fetch(u, o), onRate: renderRate });
+
+  // ------------------------------------------------------------ DOM helpers (text only, never innerHTML with data)
+
+  function el(tag, props, ...kids) {
+    const n = document.createElement(tag);
+    if (props) {
+      for (const [k, v] of Object.entries(props)) {
+        if (v == null || v === false) continue;
+        if (k === 'class') n.className = v;
+        else if (k === 'dataset') Object.assign(n.dataset, v);
+        else if (k === 'href') {
+          if (C.isHttpsUrl(v)) n.setAttribute('href', v);
+        } else if (v === true) n.setAttribute(k, '');
+        else n.setAttribute(k, String(v));
+      }
+    }
+    for (const k of kids.flat()) {
+      if (k == null || k === false) continue;
+      n.append(k instanceof Node ? k : String(k));
+    }
+    return n;
+  }
+
+  const extLink = (url, text, cls) => el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', class: cls }, text);
+
+  function setMsg(text, isErr) {
+    const m = $('msg');
+    m.textContent = text || '';
+    m.className = isErr ? 'err' : '';
+  }
+
+  // ------------------------------------------------------------ persistence
+
+  function loadStore() {
+    try {
+      const o = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+      if (!o || typeof o !== 'object') return;
+      if (Array.isArray(o.sel)) for (const id of o.sel) if (typeof id === 'string') S.sel.add(id);
+      // Validated against the loaded rows in restoreStoredPicks(), after the snapshot is read.
+      if (o.picks && typeof o.picks === 'object') S.storedPicks = o.picks;
+      if (typeof o.dest === 'string') S.dest = o.dest;
+    } catch (e) {
+      console.warn('selection state not restored', e);
+    }
+  }
+
+  function restoreStoredPicks() {
+    if (!S.snap) return; // no rows to validate against: keep the stored picks untouched (see saveStore)
+    const r = C.restorePicks(S.storedPicks, S.rows);
+    S.picks = r.picks;
+    S.storedPicks = null;
+    if (r.dropped) {
+      setMsg('저장된 파일 고르기 ' + r.dropped + '건을 버렸습니다(커밋이 바뀌었거나 지금 파일 목록에 없음).', true);
+      saveStore();
+    }
+  }
+
+  function saveStore() {
+    try {
+      let picks = {};
+      for (const [id, ps] of S.picks) {
+        const row = S.byId.get(id);
+        if (row && ps.length) picks[id] = { sha: row.sha, paths: ps };
+      }
+      if (S.storedPicks) picks = S.storedPicks; // still unvalidated (page opened without a snapshot)
+      localStorage.setItem(LS_KEY, JSON.stringify({ sel: [...S.sel], picks, dest: S.dest }));
+    } catch (e) {
+      console.warn('selection state not saved', e);
+    }
+  }
+
+  // ------------------------------------------------------------ data
+
+  function addRow(row) {
+    if (!row || S.byId.has(row.id)) return false;
+    S.rows.push(row);
+    S.byId.set(row.id, row);
+    return true;
+  }
+
+  function loadSnapshot() {
+    const raw = window.HF_ATRISK_SNAPSHOT;
+    if (!raw || typeof raw !== 'object' || !Array.isArray(raw.rows)) return;
+    S.snap = raw;
+    for (const r of raw.rows) addRow(C.normalizeRow(r));
+    S.seeds = Array.isArray(raw.seeds) ? raw.seeds.filter((s) => s && typeof s === 'object' && typeof s.handle === 'string') : [];
+  }
+
+  const selectedRows = () => S.rows.filter((r) => S.sel.has(r.id));
+  const picksOf = (id) => S.picks.get(id) || [];
+
+  // ------------------------------------------------------------ header & seeds
+
+  function renderHeader() {
+    const meta = $('snapMeta');
+    const bill = $('billLine');
+    meta.textContent = '';
+    bill.textContent = '';
+    if (!S.snap) {
+      $('emptyBanner').hidden = false;
+      meta.append(el('span', null, '스냅샷 없음'));
+      return;
+    }
+    const snapRows = S.rows.filter((r) => !r.live);
+    const st = C.fmtStamp(S.snap.generatedAt);
+    const risk = { high: 0, elevated: 0, moderate: 0 };
+    for (const r of snapRows) if (r.risk && Object.prototype.hasOwnProperty.call(risk, r.risk)) risk[r.risk] += 1;
+    const total = C.sumSizes(snapRows.map((r) => r.sizeBytes));
+    meta.append(
+      el('span', null, '스냅샷 생성 ', st ? st.local + ' (로컬) / ' + st.utc : C.DASH),
+      el('span', null, snapRows.length.toLocaleString('ko-KR') + '개 저장소'),
+      el('span', null, '합계 ' + C.fmtBytes(total.bytes) + (total.unknown ? ' (크기 미상 ' + total.unknown + '개 제외)' : '')),
+      el('span', null, el('span', { class: 'pill risk-high' }, '높음 ' + risk.high), ' ',
+        el('span', { class: 'pill risk-elevated' }, '주의 ' + risk.elevated), ' ',
+        el('span', { class: 'pill risk-moderate' }, '보통 ' + risk.moderate))
+    );
+    if (S.snap.schema !== C.SCHEMA_ID) meta.append(el('span', { class: 'warn' }, '스키마가 다릅니다: ' + String(S.snap.schema)));
+    const b = S.snap.bill && typeof S.snap.bill === 'object' ? S.snap.bill : {};
+    // The snapshot carries the status in English; show a Korean line for the bill this page was written for.
+    const statusKo = b.name === 'TRACE Act'
+      ? '2026-12-09 미국 하원 발의(Gottheimer · Moolenaar) · 통과되지 않음 · 번호 H.R. 11301과 에너지·상무위원회 회부는 보도 기준'
+      : null;
+    bill.append('법안 상태: ', statusKo || (typeof b.status === 'string' ? b.status : C.DASH));
+    if (C.isHttpsUrl(b.textUrl)) bill.append(' \u00b7 ', extLink(b.textUrl, '법안 원문'));
+    if (typeof b.textDate === 'string') bill.append(el('span', { class: 'small' }, ' (원문 ' + b.textDate + ')'));
+  }
+
+  function renderSeeds() {
+    const tb = $('seedBody');
+    tb.textContent = '';
+    $('seedCount').textContent = S.seeds.length ? S.seeds.length + '곳' : '';
+    if (!S.seeds.length) {
+      tb.append(el('tr', null, el('td', { colspan: '5', class: 'small' }, '스냅샷이 없어 기준 계정 목록을 보일 수 없습니다.')));
+      return;
+    }
+    for (const s of S.seeds) {
+      tb.append(el('tr', null,
+        el('td', null, extLink(C.repoUrl(s.handle), s.handle)),
+        el('td', null, typeof s.entity === 'string' ? s.entity : C.DASH),
+        el('td', null, typeof s.country === 'string' ? s.country + ' ' + C.label('country', s.country) : C.DASH),
+        el('td', null, typeof s.hq === 'string' ? s.hq : C.DASH),
+        el('td', null, C.label('authorType', s.accountType || 'unknown'))));
+    }
+  }
+
+  // ------------------------------------------------------------ filters
+
+  const FACETS = [
+    ['risk', '등급', ['high', 'elevated', 'moderate', 'none']],
+    ['tier', '구분', ['origin', 'derived', 'name-match', 'none']],
+    ['relation', '관계', C.RELATIONS],
+    ['country', '국가', ['CN', 'RU', 'IR', 'KP']],
+    ['authorType', '계정 유형', ['org', 'user', 'unknown']],
+    ['formats', '형식', ['gguf', 'safetensors', 'mlx', 'onnx']],
+  ];
+
+  function renderFacets() {
+    const box = $('facets');
+    box.textContent = '';
+    for (const [key, title, order] of FACETS) {
+      const counts = C.facetCounts(S.rows, key);
+      const values = order.filter((v) => counts.has(v));
+      for (const v of counts.keys()) if (!values.includes(v)) values.push(v);
+      const g = el('div', { class: 'chipgroup frow' }, el('span', { class: 'glabel' }, title));
+      if (!values.length) g.append(el('span', { class: 'small' }, C.DASH));
+      for (const v of values) {
+        const on = S.filter[key].has(v);
+        g.append(el('button', { type: 'button', class: 'chip', 'aria-pressed': on ? 'true' : 'false', dataset: { facet: key, value: v } },
+          C.label(key, v), el('span', { class: 'cnt' }, String(counts.get(v) || 0))));
+      }
+      box.append(g);
+    }
+  }
+
+  function readNumber(input) {
+    const t = input.value.trim();
+    if (!t) return null;
+    const n = Number(t);
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  }
+
+  // ------------------------------------------------------------ table
+
+  function riskPill(row) {
+    const r = row.risk && C.RISKS.includes(row.risk) ? row.risk : 'none';
+    return el('span', { class: 'pill risk-' + r, title: '등급' }, r === 'none' ? C.DASH : C.label('risk', r));
+  }
+
+  function statusCell(row) {
+    const s = S.status.get(row.id);
+    if (!s) return el('td', { class: 'small' }, C.DASH);
+    return el('td', { class: 'st-' + s.code }, s.label);
+  }
+
+  function mainRow(row) {
+    const selected = S.sel.has(row.id);
+    const open = S.expanded.has(row.id);
+    const badges = el('div', { class: 'badges' });
+    if (row.live) badges.append(el('span', { class: 'badge live', title: '라이브 검색으로 더한 행(스냅샷 아님)' }, 'LIVE'));
+    for (const sig of row.signals) {
+      const info = C.signalInfo(sig);
+      badges.append(el('span', { class: 'badge s-' + String(sig).replace(/[^a-z_]/g, ''), title: info.title }, info.text));
+    }
+    if (!C.isSafeId(row.id)) badges.append(el('span', { class: 'badge unsafe', title: 'id에 허용되지 않는 문자가 있어 명령·내보내기에서 뺍니다' }, '명령 제외'));
+    const rel = C.label('relation', row.relation) + (row.tier ? ' \u00b7 ' + C.label('tier', row.tier) : ' \u00b7 미분류');
+    const tr = el('tr', { class: selected ? 'selected' : null, dataset: { id: row.id } },
+      el('td', { class: 'selc' }, el('input', { type: 'checkbox', checked: selected, 'aria-label': '선택', dataset: { act: 'sel' } })),
+      el('td', { class: 'repo' },
+        el('div', { class: 'idline' },
+          el('button', { type: 'button', class: 'xbtn', 'aria-expanded': open ? 'true' : 'false', title: open ? '접기' : '펼치기', dataset: { act: 'expand' } }, open ? '\u2212' : '+'),
+          riskPill(row),
+          extLink(C.repoUrl(row.id), row.id, 'rid')),
+        badges),
+      el('td', { class: 'rootc' }, row.root ? extLink(C.repoUrl(row.root), row.root) : C.DASH, el('div', { class: 'small' }, rel)),
+      el('td', null, row.author, el('div', { class: 'small' }, C.label('authorType', row.authorType) + (row.country ? ' \u00b7 ' + row.country : ''))),
+      el('td', { class: 'num' }, C.fmtParams(row.params)),
+      el('td', { class: 'num' }, C.fmtBytes(row.sizeBytes)),
+      el('td', { class: 'num' }, C.fmtCount(row.downloads)),
+      el('td', { class: 'num' }, C.fmtCount(row.likes)),
+      el('td', null, row.license || C.DASH),
+      el('td', { class: 'small' }, C.fmtDate(row.lastModified)),
+      statusCell(row));
+    return tr;
+  }
+
+  function detailRow(row) {
+    const td = el('td', { colspan: '11', class: 'detail' });
+    const chain = el('div', { class: 'chain' }, el('b', null, '계보 '));
+    [row.id].concat(row.lineage).forEach((id, i) => {
+      if (i) chain.append(' \u2190 ');
+      chain.append(extLink(C.repoUrl(id), id));
+    });
+    if (!row.lineage.length) chain.append(el('span', { class: 'small' }, row.tier === 'name-match' || !row.tier ? ' (계보 메타데이터 없음)' : ' (부모 없음 · 이 저장소가 원본)'));
+    td.append(chain);
+
+    const facts = el('div', { class: 'facts small' },
+      el('span', null, '게이트: ' + (row.gated ? '있음 (' + row.gated + ')' : '없음')),
+      el('span', null, '커밋: ', el('code', null, row.sha || C.DASH)),
+      el('span', null, '파일 ' + (row.nFiles == null ? C.DASH : row.nFiles + '개') + ' · 전체 ' + C.fmtBytes(row.sizeBytes)),
+      row.pipeline ? el('span', null, row.pipeline) : null,
+      row.library ? el('span', null, row.library) : null,
+      row.downloadsAllTime != null ? el('span', null, '누적 다운로드 ' + C.fmtCount(row.downloadsAllTime)) : null);
+    if (row.modelscope) {
+      facts.append(el('span', null, 'ModelScope: ', C.isHttpsUrl(row.modelscope) ? extLink(row.modelscope, row.modelscope) : row.modelscope));
+    }
+    td.append(facts);
+
+    const rev = (row.filesLive ? row.filesSha : row.sha) || 'main';
+    const picks = new Set(picksOf(row.id));
+    const fileHead = el('div', null, el('b', null, '파일 '),
+      row.filesLive ? el('span', { class: 'small' }, '현재 커밋 ' + (row.filesSha || C.DASH) + ' 기준 전체 목록') : null,
+      row.filesTruncated ? el('span', { class: 'small' }, '스냅샷에는 가중치 파일 일부만 담겨 있습니다.') : null,
+      ' ',
+      (!row.files.length || row.filesTruncated)
+        ? el('button', { type: 'button', class: 'btn', dataset: { act: 'files' }, disabled: !C.isSafeId(row.id) }, '파일 목록 불러오기')
+        : null);
+    td.append(fileHead);
+    if (row.filesLive && row.sha && row.filesSha && row.filesSha !== row.sha) {
+      td.append(el('div', { class: 'warn small' }, '불러온 목록의 커밋이 스냅샷 커밋과 다릅니다. 명령은 스냅샷 커밋을 고정하므로 새로 생긴 파일은 받히지 않을 수 있습니다.'));
+    }
+    if (row.files.length) {
+      const tb = el('tbody');
+      for (const f of row.files) {
+        const okPath = C.isSafeFilePath(f.path);
+        tb.append(el('tr', null,
+          el('td', null, el('input', { type: 'checkbox', checked: okPath && picks.has(f.path), disabled: !okPath, 'aria-label': '이 파일만 받기', dataset: { act: 'pick', path: f.path } })),
+          el('td', { class: 'path mono' }, f.path, okPath ? null : el('div', { class: 'warn' }, '명령에 넣을 수 없는 이름 — 직접 받기 링크를 쓰세요')),
+          el('td', { class: 'num' }, C.fmtBytes(f.size)),
+          el('td', { class: 'mono' }, f.sha256 ? f.sha256.slice(0, 12) : C.DASH),
+          el('td', null, extLink(C.resolveUrl(row.id, rev, f.path), '받기'))));
+      }
+      td.append(el('table', { class: 'files' },
+        el('thead', null, el('tr', null, el('th', null, '고르기'), el('th', null, '경로'), el('th', null, '크기'), el('th', null, 'sha256'), el('th', null, '직접 받기'))),
+        tb));
+      td.append(el('div', { class: 'small' }, '파일을 고르면 그 파일과 README.md · LICENSE* · *.json만 받습니다. 아무것도 고르지 않으면 저장소 전체를 받습니다.'));
+    }
+
+    const plan = C.planExport([row], picksOf, S.dest);
+    td.append(el('div', null, el('b', null, '이 행의 명령')));
+    if (plan.items.length) td.append(el('pre', { class: 'cmd' }, plan.items[0].cmds.download + '\n' + plan.items[0].cmds.verify));
+    else td.append(el('div', { class: 'warn' }, '명령을 만들지 않습니다: ' + plan.skipped[0].reason));
+    return el('tr', { class: 'detailrow', dataset: { id: row.id } }, td);
+  }
+
+  function currentView() {
+    const filtered = C.filterRows(S.rows, S.filter, S.sel);
+    const sorted = C.sortRows(filtered, S.sort.key, S.sort.dir, (id) => S.status.get(id));
+    return { filtered, sorted };
+  }
+
+  function renderTable() {
+    const { filtered, sorted } = currentView();
+    const pg = C.paginate(sorted, S.page, C.PAGE_SIZE);
+    S.page = pg.page;
+    const frag = document.createDocumentFragment();
+    for (const row of pg.slice) {
+      frag.append(mainRow(row));
+      if (S.expanded.has(row.id)) frag.append(detailRow(row));
+    }
+    if (!pg.slice.length) {
+      frag.append(el('tr', null, el('td', { colspan: '11', class: 'small' }, S.rows.length ? '조건에 맞는 저장소가 없습니다.' : '표시할 저장소가 없습니다.')));
+    }
+    const body = $('gridBody');
+    body.textContent = '';
+    body.append(frag);
+
+    const tot = C.sumSizes(filtered.map((r) => r.sizeBytes));
+    $('resultInfo').textContent = '필터 결과 ' + filtered.length.toLocaleString('ko-KR') + '개 / 전체 ' + S.rows.length.toLocaleString('ko-KR') +
+      '개 · 합계 ' + C.fmtBytes(tot.bytes) + (tot.unknown ? ' (크기 미상 ' + tot.unknown + '개)' : '');
+    $('pageInfo').textContent = (pg.page + 1) + ' / ' + pg.pages + '쪽 (쪽당 ' + C.PAGE_SIZE + '개)';
+    $('prevPage').disabled = pg.page <= 0;
+    $('nextPage').disabled = pg.page >= pg.pages - 1;
+    $('pager').hidden = pg.pages <= 1;
+    const pageAll = $('pageAll');
+    const onPage = pg.slice.filter((r) => S.sel.has(r.id)).length;
+    pageAll.checked = pg.slice.length > 0 && onPage === pg.slice.length;
+    pageAll.indeterminate = onPage > 0 && onPage < pg.slice.length;
+
+    for (const b of document.querySelectorAll('button.sort')) {
+      const active = b.dataset.sort === S.sort.key;
+      b.classList.toggle('active', active);
+      const base = b.dataset.label || b.textContent;
+      b.dataset.label = base;
+      b.textContent = active ? base + (S.sort.dir === 'asc' ? ' \u25b2' : ' \u25bc') : base;
+      b.closest('th').setAttribute('aria-sort', active ? (S.sort.dir === 'asc' ? 'ascending' : 'descending') : 'none');
+    }
+  }
+
+  function renderSelbar() {
+    const rows = selectedRows();
+    const sizes = C.sumSizes(rows.map((r) => C.itemSize(r, picksOf(r.id))));
+    $('selCount').textContent = '선택 ' + rows.length.toLocaleString('ko-KR') + '개';
+    $('selSize').textContent = '합계 ' + C.fmtBytes(sizes.bytes) + (sizes.unknown ? ' (크기 미상 ' + sizes.unknown + '개)' : '');
+    const issue = C.destIssue(C.normalizeDest(S.dest));
+    $('destWarn').textContent = issue ? '받을 폴더를 쓸 수 없습니다: ' + issue : '';
+  }
+
+  function renderAll() {
+    renderTable();
+    renderSelbar();
+  }
+
+  function renderRate(rate) {
+    if (!rate) return;
+    $('rateInfo').textContent = 'API 남은 요청 ' + rate.r + '회' + (rate.t != null ? ' · ' + rate.t + '초 뒤 초기화' : '');
+  }
+
+  // ------------------------------------------------------------ exports
+
+  function showOutput(title, text, plan) {
+    $('outPanel').hidden = false;
+    $('outTitle').textContent = title;
+    $('outText').value = text;
+    const w = $('warnList');
+    w.textContent = '';
+    if (plan && plan.skipped.length) {
+      w.append('명령·내보내기에서 뺀 항목 ' + plan.skipped.length + '개:');
+      const ul = el('ul');
+      for (const s of plan.skipped.slice(0, 50)) ul.append(el('li', null, el('code', null, s.id), ' \u2014 ' + s.reason));
+      w.append(ul);
+    }
+  }
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) {
+      console.warn('clipboard API failed, falling back', e);
+    }
+    const ta = $('outText');
+    ta.value = text;
+    ta.focus();
+    ta.select();
+    try {
+      return document.execCommand('copy');
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function saveFile(name, text, type) {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const a = el('a', { download: name });
+    a.href = url; // blob: URL created here, not from data
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  function exportMeta() {
+    const st = C.fmtStamp(new Date().toISOString());
+    return { createdAt: new Date().toISOString(), createdLocal: st ? st.local : '', snapshotGeneratedAt: S.snap && typeof S.snap.generatedAt === 'string' ? S.snap.generatedAt : null };
+  }
+
+  function preparePlan() {
+    const rows = selectedRows();
+    if (!rows.length) {
+      setMsg('선택한 저장소가 없습니다.', true);
+      return null;
+    }
+    const plan = C.planExport(rows, picksOf, S.dest);
+    if (!plan.destOk) {
+      setMsg('받을 폴더 이름을 고치세요.', true);
+      showOutput('생성하지 않음', '', plan);
+      return null;
+    }
+    if (!plan.items.length) {
+      setMsg('명령을 만들 수 있는 항목이 없습니다.', true);
+      showOutput('생성하지 않음', '', plan);
+      return null;
+    }
+    return plan;
+  }
+
+  const skippedNote = (plan) => (plan.skipped.length ? ' (뺀 항목 ' + plan.skipped.length + '개 · 아래 목록)' : '');
+
+  async function onCopyCommands() {
+    const plan = preparePlan();
+    if (!plan) return;
+    const text = C.commandsText(plan);
+    showOutput('명령 (' + plan.items.length + '개 저장소)', text, plan);
+    const ok = await copyText(text);
+    setMsg((ok ? '명령을 복사했습니다' : '복사하지 못했습니다. 아래 상자에서 직접 복사하세요') + skippedNote(plan), !ok);
+  }
+
+  function onSaveScript() {
+    const plan = preparePlan();
+    if (!plan) return;
+    const text = C.backupScript(plan, exportMeta());
+    showOutput('backup.sh', text, plan);
+    saveFile('backup.sh', text, 'text/x-shellscript');
+    setMsg('backup.sh를 저장했습니다. 실행: bash backup.sh' + skippedNote(plan));
+  }
+
+  function onSaveManifest() {
+    const plan = preparePlan();
+    if (!plan) return;
+    const text = JSON.stringify(C.buildManifest(plan, exportMeta()), null, 2) + '\n';
+    showOutput('manifest.json', text, plan);
+    saveFile('manifest.json', text, 'application/json');
+    setMsg('manifest.json을 저장했습니다' + skippedNote(plan));
+  }
+
+  async function onCopyMarkdown() {
+    const plan = preparePlan();
+    if (!plan) return;
+    const text = C.markdownList(plan);
+    showOutput('마크다운 목록', text, plan);
+    const ok = await copyText(text);
+    setMsg((ok ? '마크다운 목록을 복사했습니다' : '복사하지 못했습니다. 아래 상자에서 직접 복사하세요') + skippedNote(plan), !ok);
+  }
+
+  // ------------------------------------------------------------ live calls
+
+  function liveErrorText(e) {
+    if (!(e instanceof C.LiveStop)) return '알 수 없는 오류: ' + (e && e.message ? e.message : String(e));
+    switch (e.kind) {
+      case 'busy': return '다른 라이브 요청이 진행 중입니다. 끝난 뒤에 다시 누르세요.';
+      case 'cooldown': return '요청 한도가 거의 찼습니다. ' + e.detail.seconds + '초 뒤에 다시 하세요.';
+      case 'blocked': return 'Hugging Face가 HTTP ' + e.detail.status + '으로 거절해 라이브 요청을 모두 멈췄습니다. 자동으로 다시 시도하지 않습니다.' +
+        (e.detail.seconds != null ? ' 안내된 대기 시간: ' + e.detail.seconds + '초.' : '') + ' 시간이 지난 뒤 「라이브 요청 다시 허용」을 누르세요.';
+      case 'aborted': return '중단했습니다.';
+      case 'network': return '응답을 읽지 못했습니다. 오프라인이거나 차단됐을 수 있습니다. 잠시 뒤에 다시 허용하세요.';
+      default: return String(e.kind);
+    }
+  }
+
+  const isHalt = (e) => e instanceof C.LiveStop && (e.kind === 'blocked' || e.kind === 'network');
+
+  function handleLiveError(e) {
+    setMsg(liveErrorText(e), !(e instanceof C.LiveStop && e.kind === 'aborted'));
+    if (isHalt(e)) $('bResume').hidden = false;
+  }
+
+  /** Claims the single live-operation slot; returns false (and says so) when another one is running. */
+  function beginLive(name) {
+    if (S.liveOp) {
+      setMsg('다른 라이브 요청이 진행 중입니다. 끝난 뒤에 다시 누르세요.', true);
+      return false;
+    }
+    S.liveOp = name;
+    $('liveGo').disabled = true;
+    $('bStatus').disabled = true;
+    return true;
+  }
+
+  function endLive() {
+    S.liveOp = null;
+    $('liveGo').disabled = false;
+    $('bStatus').disabled = false;
+  }
+
+  function lowRateText(res) {
+    return '요청 한도가 거의 찼습니다(남은 ' + res.rate.r + '회). 여기서 멈춥니다. ' + (res.rate.t != null ? res.rate.t : 60) + '초 뒤에 다시 하세요.';
+  }
+
+  async function onLoadFiles(row) {
+    if (!C.isSafeId(row.id)) return;
+    if (!beginLive('files')) return;
+    setMsg('파일 목록을 불러오는 중: ' + row.id);
+    try {
+      const res = await client.request(C.filesUrl(row.id));
+      if (res.status === 200 && res.body) {
+        const p = C.parseSiblings(res.body);
+        row.files = p.files;
+        row.filesTruncated = false;
+        row.filesLive = true;
+        row.filesSha = p.sha;
+        if (row.sizeBytes == null && p.totalBytes != null) row.sizeBytes = p.totalBytes;
+        if (row.nFiles == null) row.nFiles = p.files.length;
+        // Keep only picks that exist in the new list.
+        const kept = C.pickedFiles(row, picksOf(row.id)).map((f) => f.path);
+        if (kept.length) S.picks.set(row.id, kept);
+        else S.picks.delete(row.id);
+        saveStore();
+        setMsg('파일 ' + p.files.length + '개를 불러왔습니다: ' + row.id);
+      } else if (res.status === 401 || res.status === 404) {
+        setMsg('저장소가 사라졌거나 비공개입니다: ' + row.id, true);
+        S.status.set(row.id, { code: 'gone', label: '사라짐 또는 비공개' });
+      } else {
+        setMsg('파일 목록을 불러오지 못했습니다 (HTTP ' + res.status + ')', true);
+      }
+      if (res.lowRemaining) setMsg(lowRateText(res), true);
+    } catch (e) {
+      handleLiveError(e);
+    } finally {
+      endLive();
+    }
+    renderAll();
+  }
+
+  async function onLiveSearch() {
+    const mode = (document.querySelector('input[name=liveMode]:checked') || {}).value;
+    const built = C.buildSearchUrl(mode, $('liveQ').value);
+    const out = $('liveMsg');
+    if (built.error) {
+      out.textContent = built.error;
+      return;
+    }
+    if (!beginLive('search')) return;
+    out.textContent = '검색 중...';
+    try {
+      const res = await client.request(built.url);
+      if (res.status !== 200 || !Array.isArray(res.body)) {
+        out.textContent = '검색하지 못했습니다 (HTTP ' + res.status + ')';
+        return;
+      }
+      const ctx = C.liveContext(S.seeds, S.rows);
+      let added = 0;
+      let skipped = 0;
+      const byTier = { origin: 0, derived: 0, none: 0 };
+      for (const m of res.body) {
+        const row = C.classifyLive(m, ctx);
+        if (!row) continue;
+        if (!addRow(row)) {
+          skipped += 1;
+          continue;
+        }
+        added += 1;
+        byTier[row.tier || 'none'] += 1;
+        if (row.disabled) S.status.set(row.id, { code: 'gone', label: '비활성' });
+      }
+      out.textContent = '결과 ' + res.body.length + '개 중 ' + added + '개를 더했습니다(이미 있는 ' + skipped + '개 건너뜀) · 원본 ' + byTier.origin +
+        ' · 파생 ' + byTier.derived + ' · 미분류 ' + byTier.none;
+      if (res.lowRemaining) setMsg(lowRateText(res), true);
+      renderFacets();
+      renderAll();
+    } catch (e) {
+      out.textContent = liveErrorText(e);
+      handleLiveError(e);
+    } finally {
+      endLive();
+    }
+  }
+
+  async function onStatusCheck() {
+    const rows = selectedRows();
+    if (!rows.length) {
+      setMsg('선택한 저장소가 없습니다.', true);
+      return;
+    }
+    if (S.abort || !beginLive('status')) return;
+    const hasStatus = (id) => S.status.has(id);
+    let plan = C.statusBatch(rows, hasStatus, C.STATUS_BATCH);
+    if (!plan.batch.length) {
+      // Every selected row was already checked: start a new round for the selection.
+      for (const r of rows) S.status.delete(r.id);
+      plan = C.statusBatch(rows, hasStatus, C.STATUS_BATCH);
+    }
+    const batch = plan.batch;
+    const ctrl = new AbortController();
+    S.abort = ctrl;
+    $('progress').hidden = false;
+    let done = 0;
+    let stopText = '';
+    try {
+      for (const row of batch) {
+        if (ctrl.signal.aborted) {
+          stopText = '중단했습니다.';
+          break;
+        }
+        $('progressText').textContent = '상태 확인 ' + (done + 1) + ' / ' + batch.length;
+        if (!C.isSafeId(row.id)) {
+          S.status.set(row.id, { code: 'error', label: '확인 안 함 (id 형식)' });
+          done += 1;
+          continue;
+        }
+        let res;
+        try {
+          res = await client.request(C.apiModelUrl(row.id), ctrl.signal);
+        } catch (e) {
+          stopText = liveErrorText(e);
+          if (isHalt(e)) $('bResume').hidden = false;
+          break;
+        }
+        S.status.set(row.id, C.classifyStatus(res.status, res.body, row));
+        done += 1;
+        renderTable();
+        if (res.lowRemaining) {
+          stopText = lowRateText(res);
+          break;
+        }
+      }
+    } finally {
+      S.abort = null;
+      $('progress').hidden = true;
+      endLive();
+    }
+    const rest = C.statusBatch(rows, hasStatus, rows.length).batch.length;
+    setMsg('상태 확인 ' + done + '개 끝' + (rest > 0 ? ' · 남은 ' + rest + '개는 다시 누르세요' : '') + (stopText ? ' · ' + stopText : ''), !!stopText && stopText !== '중단했습니다.');
+    renderAll();
+  }
+
+  // ------------------------------------------------------------ events
+
+  function toggleSel(id, on) {
+    if (on) S.sel.add(id);
+    else S.sel.delete(id);
+  }
+
+  function bind() {
+    $('gridBody').addEventListener('click', (ev) => {
+      const t = ev.target;
+      if (!(t instanceof HTMLElement) || !t.dataset.act) return;
+      const tr = t.closest('tr[data-id]');
+      const row = tr ? S.byId.get(tr.dataset.id) : null;
+      if (!row) return;
+      const act = t.dataset.act;
+      if (act === 'sel') {
+        toggleSel(row.id, t.checked);
+        saveStore();
+        renderAll();
+      } else if (act === 'expand') {
+        if (S.expanded.has(row.id)) S.expanded.delete(row.id);
+        else S.expanded.add(row.id);
+        renderTable();
+      } else if (act === 'pick') {
+        if (!C.isSafeFilePath(t.dataset.path)) return;
+        const set = new Set(picksOf(row.id));
+        if (t.checked) {
+          set.add(t.dataset.path);
+          S.sel.add(row.id);
+        } else set.delete(t.dataset.path);
+        if (set.size) S.picks.set(row.id, [...set]);
+        else S.picks.delete(row.id);
+        saveStore();
+        renderAll();
+      } else if (act === 'files') {
+        onLoadFiles(row);
+      }
+    });
+
+    $('pageAll').addEventListener('change', (ev) => {
+      const { sorted } = currentView();
+      const pg = C.paginate(sorted, S.page, C.PAGE_SIZE);
+      for (const r of pg.slice) toggleSel(r.id, ev.target.checked);
+      saveStore();
+      renderAll();
+    });
+
+    document.querySelector('#grid thead').addEventListener('click', (ev) => {
+      const b = ev.target instanceof HTMLElement ? ev.target.closest('button.sort') : null;
+      if (!b) return;
+      const key = b.dataset.sort;
+      if (S.sort.key === key) S.sort.dir = S.sort.dir === 'asc' ? 'desc' : 'asc';
+      else S.sort = { key, dir: C.SORT_DEFAULT_DIR[key] || 'asc' };
+      S.page = 0;
+      renderTable();
+    });
+
+    $('facets').addEventListener('click', (ev) => {
+      const b = ev.target instanceof HTMLElement ? ev.target.closest('button.chip') : null;
+      if (!b) return;
+      const set = S.filter[b.dataset.facet];
+      if (!set) return;
+      if (set.has(b.dataset.value)) set.delete(b.dataset.value);
+      else set.add(b.dataset.value);
+      b.setAttribute('aria-pressed', set.has(b.dataset.value) ? 'true' : 'false');
+      S.page = 0;
+      renderTable();
+    });
+
+    let qTimer = null;
+    $('q').addEventListener('input', () => {
+      clearTimeout(qTimer);
+      qTimer = setTimeout(() => {
+        S.filter.q = $('q').value.trim();
+        S.page = 0;
+        renderTable();
+      }, 150);
+    });
+    const numInputs = () => {
+      S.filter.minParamsB = readNumber($('minParams'));
+      S.filter.minDownloads = readNumber($('minDl'));
+      S.filter.includeUnknownParams = $('incUnknown').checked;
+      S.filter.selectedOnly = $('selOnly').checked;
+      S.page = 0;
+      renderTable();
+    };
+    for (const id of ['minParams', 'minDl']) $(id).addEventListener('input', numInputs);
+    for (const id of ['incUnknown', 'selOnly']) $(id).addEventListener('change', numInputs);
+    $('resetFilters').addEventListener('click', () => {
+      S.filter = C.emptyFilter();
+      $('q').value = '';
+      $('minParams').value = '';
+      $('minDl').value = '';
+      $('incUnknown').checked = true;
+      $('selOnly').checked = false;
+      S.page = 0;
+      renderFacets();
+      renderTable();
+    });
+
+    $('prevPage').addEventListener('click', () => {
+      S.page -= 1;
+      renderTable();
+    });
+    $('nextPage').addEventListener('click', () => {
+      S.page += 1;
+      renderTable();
+    });
+
+    const dest = $('dest');
+    dest.value = S.dest;
+    dest.placeholder = C.DEFAULT_DEST;
+    dest.addEventListener('input', () => {
+      S.dest = dest.value;
+      saveStore();
+      renderSelbar();
+      // Expanded rows show their own commands, which depend on the destination.
+      if (S.expanded.size) renderTable();
+    });
+
+    $('bCopy').addEventListener('click', onCopyCommands);
+    $('bSh').addEventListener('click', onSaveScript);
+    $('bManifest').addEventListener('click', onSaveManifest);
+    $('bMd').addEventListener('click', onCopyMarkdown);
+    $('bStatus').addEventListener('click', onStatusCheck);
+    $('bAbort').addEventListener('click', () => {
+      if (S.abort) S.abort.abort();
+    });
+    $('bResume').addEventListener('click', () => {
+      client.resume();
+      $('bResume').hidden = true;
+      setMsg('라이브 요청을 다시 허용했습니다. 필요한 것만 하나씩 다시 누르세요.');
+    });
+    $('bClear').addEventListener('click', () => {
+      S.sel.clear();
+      S.picks.clear();
+      saveStore();
+      renderAll();
+      setMsg('선택과 파일 고르기를 지웠습니다.');
+    });
+    $('outClose').addEventListener('click', () => {
+      $('outPanel').hidden = true;
+    });
+
+    $('liveGo').addEventListener('click', onLiveSearch);
+    $('liveQ').addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') onLiveSearch();
+    });
+    for (const r of document.querySelectorAll('input[name=liveMode]')) {
+      r.addEventListener('change', () => {
+        $('liveQ').placeholder = r.value === 'derived' ? '예: Qwen/Qwen3-8B' : r.value === 'keyword' ? '예: abliterated' : '예: bartowski';
+      });
+    }
+  }
+
+  function init() {
+    loadStore();
+    loadSnapshot();
+    restoreStoredPicks();
+    renderHeader();
+    renderSeeds();
+    renderFacets();
+    bind();
+    renderAll();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
