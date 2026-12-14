@@ -219,7 +219,8 @@ GitHub Actions runs the four suites on Linux and Windows runners for every push 
 - Account type is a proxy. Some company labs publish from user-type accounts (`ai-forever`, `rednote-hilab`).
 - The ModelScope check only tests whether a repo of the same name exists. It does not compare contents or confirm who uploaded it.
 - Gated repos still require you to accept their terms on the Hub.
-- The interface is Korean only. It was tested in Chrome; Firefox, Safari and pasting the commands into PowerShell were not tested.
+- The interface is Korean only. It was tested in Chrome and Edge; Firefox and Safari were not tested.
+- The commands and `backup.ps1` were tested on GitHub Actions Windows runners in Windows PowerShell 5.1, PowerShell 7 and Command Prompt, including a real download with `hf` 2.7.0 whose sha256 was compared. Real FAT32 media, antivirus or OneDrive holding a file, and Windows with long paths disabled were not tested (the runner had long paths enabled; a 287-character path downloaded and verified there).
 
 ## Files
 
