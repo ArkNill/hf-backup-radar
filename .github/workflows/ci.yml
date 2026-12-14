@@ -1,0 +1,92 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  workflow_dispatch:
+    inputs:
+      e2e:
+        description: Also run the end-to-end download with the real hf CLI on Windows (contacts huggingface.co)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (${{ matrix.os }}, node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+
+      - uses: oven-sh/setup-bun@v2
+
+      # Python only builds the stub hf for tests/shell-args.mjs (installed into a venv under .tmp/test).
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Tool versions
+        shell: bash
+        run: |
+          node --version
+          bun --version
+          python --version
+
+      # Default shells: bash on Linux, pwsh on Windows. No CHROME_PATH here: the browser must be found on its own.
+      - name: Offline test suites
+        run: node tests/run.mjs --require-all
+
+      - name: GUI test with Edge
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          CHROME_PATH: C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+        run: node tests/run.mjs --only gui-test --require-all
+
+  e2e-windows:
+    # Runs on demand only: from the Actions tab with the e2e box ticked, or on a pull request labelled "e2e".
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.e2e) ||
+      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'e2e'))
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install the hf CLI
+        shell: pwsh
+        run: python -m pip install -U huggingface_hub
+
+      - name: hf version
+        shell: pwsh
+        run: hf version
+
+      - name: End-to-end download in PowerShell 5.1, PowerShell 7 and cmd
+        shell: pwsh
+        run: node tests/e2e-download.mjs dist/hf-atrisk.html .tmp/e2e BAAI/bge-small-en-v1.5 model.safetensors 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a 3c9f31665447c8911517620762200d2245a2518d6e7208acc78cd9db317e21ad
