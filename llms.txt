@@ -1,0 +1,13 @@
+# hf-backup-radar
+> Lists Hugging Face model repos that could be gated or removed if the U.S. TRACE Act (introduced 2026-12-09, not passed) becomes law, and generates commit-pinned backup commands
+- Two parts: `scan.ts` (read-only Hub API scanner, zero dependencies) and `dist/hf-atrisk.html` (single-file list GUI with the snapshot embedded, Korean interface)
+- Run: `bun scan.ts --modelscope` or `node --experimental-strip-types scan.ts --modelscope` (Node >= 22.6); about 1,800 anonymous requests, 1.1 s apart, 40-45 min; stops on HTTP 429/403 with exit code 3; resumes from `.cache/`
+- Output in `dist/`: `snapshot.json` (schema `hf-atrisk-snapshot/1`, see `schema.ts`), `snapshot.js`, `list.md`, `list.csv`, `hf-atrisk.html`
+- Selection: seed accounts in `seeds.json` (entities headquartered in China, Russia, Iran; not a legal determination) are `origin`; repos whose `base_model` chain reaches a seed-account repo are `derived`; name-only matches are `name-match`
+- Row fields: id, author, authorType, tier, relation, country, seed, root, lineage, signals, risk, params, sizeBytes, files (path, size, sha256), downloads, license, gated, sha (commit), modelscope
+- Signals are evidence of which rule matched, not predictions: origin_seed, derived_lineage, card_declares_base, user_account, safeguard_removed, cyber_keyword, name_only
+- Risk label is a fixed rule (`riskOf` in `schema.ts`): high = non-origin + user account + (safeguard_removed or cyber_keyword); elevated = non-origin + user account, or either keyword flag; moderate = the rest
+- Generated commands: `hf download <repo> --revision <commit> --local-dir "<dest>/<repo>"` and `hf cache verify <repo> --revision <commit> --local-dir "<dest>/<repo>"`; picked files add `--include "<path>"`
+- The bill is a registration (identity) duty for uploads and downloads of covered models, not a deletion mandate; the parameter threshold is not set yet
+- Tests: `bun scan.ts --self-test`, `node tests/gui-logic.mjs ...`, `node tests/gui-test.mjs ...`, `node tests/gui-live.mjs ...` (see README)
+- [Repo](https://github.com/ArkNill/hf-backup-radar) | [Page](https://arknill.github.io/hf-backup-radar/) | [README](README.md) | [Korean README](README.ko.md)
