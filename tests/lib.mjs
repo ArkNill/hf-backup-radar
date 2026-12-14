@@ -53,6 +53,21 @@ export async function rmRetry(p, { retries = 20, delayMs = 250 } = {}) {
 }
 
 /** A directory name that is new for this run, so reruns never depend on cleaning up the previous one. */
+/** Error codes Windows returns while another process (the browser, antivirus, the indexer) still holds a file. */
+export const BUSY_CODES = new Set(['EBUSY', 'EPERM', 'EACCES']);
+
+/** Reads a file that another process has just written, waiting out a short lock. */
+export async function readFileRetry(p, encoding, { retries = 40, delayMs = 100 } = {}) {
+  for (let i = 0; ; i++) {
+    try {
+      return fs.readFileSync(p, encoding);
+    } catch (e) {
+      if (!BUSY_CODES.has(e.code) || i >= retries) throw e;
+      await sleep(delayMs);
+    }
+  }
+}
+
 export function runStamp() {
   return new Date().toISOString().replace(/[-:]/g, '').replace(/\..*$/, '') + '-' + process.pid;
 }

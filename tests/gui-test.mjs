@@ -2,11 +2,12 @@
 // persistence, plus the browser lifecycle on failure paths. No button that triggers a network call is pressed.
 // usage: node gui-test.mjs <dir containing index.html + snapshot.js | single html> <workdir>
 import { launch } from './cdp.mjs';
-import { readFileSync, statSync } from 'node:fs';
+import { statSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import {
   IS_WIN, PS_PARSE_COMMAND, bashFileArgs, createResults, ensureDir, fileUrl, findShells, pidsWithArg, requireArgs,
   rmRetry, run, sleep,
+  readFileRetry,
 } from './lib.mjs';
 
 const [targetArg, workArg] = requireArgs(2, 'node tests/gui-test.mjs <index dir | single html> <workdir>');
@@ -73,7 +74,7 @@ async function leftovers(profileDir) {
 
 // ---------------------------------------------------------------- script file checks
 async function checkShellScript(file) {
-  const buf = readFileSync(file);
+  const buf = await readFileRetry(file);
   const text = buf.toString('utf8');
   check('backup.sh has no BOM', !(buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf));
   check('backup.sh uses LF line ends', !text.includes('\r'));
@@ -91,7 +92,7 @@ async function checkShellScript(file) {
 }
 
 async function checkPowerShellScript(file) {
-  const buf = readFileSync(file);
+  const buf = await readFileRetry(file);
   check('backup.ps1 starts with a UTF-8 BOM', buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf, buf.subarray(0, 3).toString('hex'));
   const text = buf.toString('utf8');
   const lf = (text.match(/\n/g) || []).length;
@@ -266,7 +267,7 @@ try {
   const mfDl = await b.waitForDownload().catch((e) => ({ error: e }));
   check('manifest.json downloaded', !mfDl.error && /\.json$/.test(mfDl.suggestedFilename || ''), mfDl.error ? mfDl.error.message : mfDl.suggestedFilename);
   if (!mfDl.error) {
-    const m = JSON.parse(readFileSync(mfDl.filePath || join(dl, mfDl.suggestedFilename), 'utf8'));
+    const m = JSON.parse(await readFileRetry(mfDl.filePath || join(dl, mfDl.suggestedFilename), 'utf8'));
     check('manifest schema + 3 items', m.schema === 'hf-atrisk-manifest/1' && Array.isArray(m.items) && m.items.length === 3, `schema=${m.schema} items=${m.items?.length}`);
     const withPick = m.items.find((i) => i.id === firstId);
     check('manifest carries the picked file', !!withPick && withPick.files.length === 1 && withPick.files[0].path === picked, JSON.stringify(withPick?.files?.[0] ?? null).slice(0, 160));

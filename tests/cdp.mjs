@@ -4,7 +4,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ensureDir, findBrowser, killTree, rmRetry, sleep } from './lib.mjs';
+import { BUSY_CODES, ensureDir, findBrowser, killTree, rmRetry, sleep } from './lib.mjs';
 
 const wait = sleep;
 
@@ -85,7 +85,13 @@ export async function launch({ profileDir, width = 1440, height = 1000, browserP
       if (why) throw new Error(why);
       if (Date.now() - t0 > startTimeoutMs) throw new Error(`browser did not expose a devtools port within ${startTimeoutMs} ms`);
       await wait(100);
-      if (existsSync(portFile)) port = Number(readFileSync(portFile, 'utf8').split('\n')[0]) || null;
+      // The browser may still be writing the file: on Windows a read at that moment fails with EBUSY.
+      // An unreadable or half-written file just means "not ready yet"; the loop tries again.
+      try {
+        if (existsSync(portFile)) port = Number(readFileSync(portFile, 'utf8').split('\n')[0]) || null;
+      } catch (e) {
+        if (!BUSY_CODES.has(e.code) && e.code !== 'ENOENT') throw e;
+      }
     }
     const connectPort = _connectPort ?? port;
     let target = null;
