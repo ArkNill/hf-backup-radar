@@ -216,7 +216,9 @@ try {
   const clip = await ev("navigator.clipboard.readText().catch(e => 'CLIPBOARD-ERR ' + e.message)");
   const cmdLines = outCmd.split('\n').filter((l) => l.trim());
   check('copy commands: download+verify per row', cmdLines.filter((l) => l.startsWith('hf download ')).length === 3 && cmdLines.filter((l) => l.startsWith('hf cache verify ')).length === 3, `lines=${cmdLines.length}`);
-  check('clipboard received the commands', clip === outCmd || clip.trim() === outCmd.trim(), clip.slice(0, 80));
+  // Windows hands clipboard text back with CRLF line endings; the page writes LF.
+  const lf = (t) => String(t).replace(/\r\n/g, '\n').trim();
+  check('clipboard received the commands', lf(clip) === lf(outCmd), JSON.stringify({ got: String(clip).length, want: outCmd.length, crlf: /\r\n/.test(String(clip)), head: String(clip).slice(0, 60) }));
   await click('#bMd');
   await b.wait(300);
   const outMd = await ev("document.getElementById('outText').value");

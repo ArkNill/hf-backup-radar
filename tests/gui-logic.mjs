@@ -5,7 +5,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { spawnSync } from 'node:child_process';
 
 const [htmlPath, fixturePath, scratch, respDir] = process.argv.slice(2);
 if (!htmlPath || !fixturePath || !scratch) throw new Error('usage: node gui-logic.mjs <index.html> <snapshot.sample.js> <scratch-dir> [live-responses-dir]');
@@ -543,88 +542,8 @@ eq('warning order', codes(C.planWarnings(C.planExport(manyRows(20).concat([winRo
 eq('detectShell', ['Win32', 'Windows', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Linux x86_64', 'MacIntel', 'macOS', 'Linux', 'Darwin', 'Windows'.toLowerCase(), '', undefined].map(C.detectShell),
   ['powershell', 'powershell', 'powershell', 'bash', 'bash', 'bash', 'bash', 'bash', 'powershell', 'bash', 'bash']);
 
-// ---------- 15. bash: run the generated script and the copied commands with a fake hf (skipped when bash is missing)
-// Absolute path, so a run can use a PATH without hf (and without bash) to test the missing-hf branch.
-const bashProbe = spawnSync('bash', ['-c', 'command -v bash'], { encoding: 'utf8' });
-const bashPath = bashProbe.status === 0 ? bashProbe.stdout.trim() : '';
-if (bashProbe.error || !path.isAbsolute(bashPath)) {
-  out.push('bash not available: script execution tests skipped');
-} else {
-  const runRoot = path.resolve(scratch, 'bash-run-' + Date.now() + '-' + process.pid);
-  const bin = path.join(runRoot, 'bin');
-  fs.mkdirSync(bin, { recursive: true });
-  // Logs every argument vector; fails or skips file creation for the ids named in FAKE_HF_* variables.
-  fs.writeFileSync(path.join(bin, 'hf'), [
-    '#!/usr/bin/env bash',
-    '{ printf "%s\\n" "ARGV"; printf "%s\\n" "$@"; printf "%s\\n" "END"; } >> "$FAKE_HF_LOG"',
-    'if [ "$1" = download ]; then',
-    '  id=$2; shift 2; dir=; incs=()',
-    '  while [ $# -gt 0 ]; do case "$1" in --include) incs+=("$2"); shift 2;; --local-dir) dir=$2; shift 2;; *) shift;; esac; done',
-    '  [ "$id" = "${FAKE_HF_FAIL_DOWNLOAD:-}" ] && exit 3',
-    '  if [ "$id" != "${FAKE_HF_NOCREATE:-}" ]; then',
-    '    mkdir -p "$dir"',
-    '    for p in "${incs[@]+"${incs[@]}"}"; do case "$p" in *"*"*) ;; *) mkdir -p "$(dirname "$dir/$p")"; : > "$dir/$p";; esac; done',
-    '  fi',
-    '  exit 0',
-    'fi',
-    'if [ "$1" = cache ] && [ "$2" = verify ]; then [ "$3" = "${FAKE_HF_FAIL_VERIFY:-}" ] && exit 4; exit 0; fi',
-    'exit 2',
-    '',
-  ].join('\n'), { mode: 0o755 });
-  const readLog = (file) => {
-    const vecs = [];
-    let cur = null;
-    for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
-      if (line === 'ARGV') cur = [];
-      else if (line === 'END') { vecs.push(cur); cur = null; } else if (cur) cur.push(line);
-    }
-    return vecs;
-  };
-  const runBash = (name, script, extraEnv, pathDirs) => {
-    const dir = path.join(runRoot, name);
-    fs.mkdirSync(dir, { recursive: true });
-    const file = path.join(dir, 'backup.sh');
-    fs.writeFileSync(file, script);
-    const log = path.join(dir, 'hf.log');
-    fs.writeFileSync(log, '');
-    const r = spawnSync(bashPath, [file], {
-      cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
-      env: { PATH: pathDirs, HOME: dir, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8', FAKE_HF_LOG: log, ...extraEnv },
-    });
-    return { code: r.status, stdout: r.stdout, stderr: r.stderr, argv: readLog(log), dir };
-  };
-  const sysPath = bin + path.delimiter + (process.env.PATH || '');
-  const syn = spawnSync('bash', ['-n', path.join(scratch, 'backup.sh')], { stdio: 'ignore' });
-  eq('bash -n on generated backup.sh', syn.status, 0);
-
-  const dlFail = C.normalizeRow({ ...snap.rows[1], id: 'test/dl-fail', sha: null });
-  const missRow = C.normalizeRow({ ...snap.rows[1], id: 'test/missing', sha: null, files: [{ path: 'ghost Q4 (1).gguf', size: 9, sha256: null }] });
-  const vfFail = C.normalizeRow({ ...snap.rows[1], id: 'test/verify-fail', sha: '1234567' });
-  const runPlan = C.planExport([g8, dlFail, missRow, vfFail], (id) => (id === g8.id ? ['Qwen3-8B-Q4_K_M.gguf'] : id === missRow.id ? ['ghost Q4 (1).gguf'] : []), './hf-backup');
-  const mixed = runBash('mixed', C.scriptFor('bash', runPlan, metaW).text, { FAKE_HF_FAIL_DOWNLOAD: 'test/dl-fail', FAKE_HF_NOCREATE: 'test/missing', FAKE_HF_FAIL_VERIFY: 'test/verify-fail' }, sysPath);
-  eq('bash run: exit code 1 with failures', mixed.code, 1);
-  ok('bash run: progress lines', ['[1/4] Qwen/Qwen3-8B-GGUF', '[2/4] test/dl-fail', '[3/4] test/missing', '[4/4] test/verify-fail'].every((s) => mixed.stdout.includes(s + '\n')));
-  ok('bash run: failure summary', mixed.stdout.endsWith('\nFailed: 3 of 4\n  test/dl-fail (download)\n  test/missing (missing file)\n  test/verify-fail (verify)\n'));
-  ok('bash run: missing file reported', mixed.stderr.includes('missing file: ghost Q4 (1).gguf'));
-  ok('bash run: picked file created under the target', fs.existsSync(path.join(mixed.dir, 'hf-backup/Qwen/Qwen3-8B-GGUF/Qwen3-8B-Q4_K_M.gguf')));
-  const expectVecs = [
-    runPlan.items[0].argv.download, runPlan.items[0].argv.verify,
-    runPlan.items[1].argv.download,
-    runPlan.items[2].argv.download,
-    runPlan.items[3].argv.download, runPlan.items[3].argv.verify,
-  ];
-  eq('bash run: hf received exactly the argv', mixed.argv, expectVecs);
-  const okRun = runBash('success', C.scriptFor('bash', C.planExport([g8, uns], (id) => (id === g8.id ? ['Qwen3-8B-Q4_K_M.gguf'] : []), './hf-backup'), metaW).text, {}, sysPath);
-  eq('bash run: success exit code 0', okRun.code, 0);
-  ok('bash run: success summary', okRun.stdout.endsWith('\nAll 2 item(s) done.\n'));
-  const noHf = runBash('no-hf', C.scriptFor('bash', runPlan, metaW).text, {}, path.join(runRoot, 'empty-path'));
-  eq('bash run: hf missing -> exit 1, nothing run', [noHf.code, noHf.argv.length], [1, 0]);
-  ok('bash run: hf missing -> install hint', noHf.stderr.includes('hf CLI not found.') && noHf.stderr.includes('  pip install -U huggingface_hub'));
-  // The copied commands (one line each) must deliver the same argv through bash quoting.
-  const pasted = runBash('pasted', C.commandsText(argvPlan), {}, sysPath);
-  eq('pasted commands: hf received the argv', pasted.argv, argvPlan.items.flatMap((it) => [it.argv.download, it.argv.verify]));
-  out.push('bash runs in ' + runRoot);
-}
+// Running the generated commands and scripts in real shells is the job of tests/shell-args.mjs,
+// which uses a stub hf on every platform. This file stays free of shell execution.
 
 // ---------- 12. real responses saved by curl (optional)
 if (respDir && fs.existsSync(respDir)) {

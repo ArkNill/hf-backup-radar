@@ -198,7 +198,7 @@ node tests/run.mjs
 | Suite | What it checks |
 |---|---|
 | `scan-node`, `scan-bun` | The scanner's 189 offline checks (same as `bun scan.ts --self-test`) |
-| `gui-logic` | 377 checks of the page logic: filters, sorting, classification, the risk rule, command and script generation, warnings, request pacing |
+| `gui-logic` | 365 checks of the page logic: filters, sorting, classification, the risk rule, command and script generation, warnings, request pacing |
 | `gui-test` | 46 checks that drive the page in a headless browser. Chrome and Edge are found automatically; `CHROME_PATH` overrides the choice |
 | `shell-args` | Runs the generated commands and scripts in real shells against a stub `hf` and compares the arguments `hf` receives with the intended ones, exactly. Runs in every shell that is present (Windows PowerShell 5.1, PowerShell 7, Command Prompt, bash) |
 
