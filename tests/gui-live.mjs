@@ -2,13 +2,14 @@
 // usage: node gui-live.mjs <html file> <workdir> <baseRepoIdForDerivedSearch>
 import { launch } from './cdp.mjs';
 import { join, resolve } from 'node:path';
+import { createResults, ensureDir, fileUrl, requireArgs } from './lib.mjs';
 
-const target = resolve(process.argv[2]);
-const work = resolve(process.argv[3]);
-const baseId = process.argv[4];
-const pageUrl = 'file://' + target;
-let pass = 0, fail = 0;
-const check = (name, ok, detail = '') => { if (ok) pass++; else fail++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' :: ' + detail : ''}`); };
+const [targetArg, workArg, baseId] = requireArgs(3, 'node tests/gui-live.mjs <html file> <workdir> <base repo id, e.g. Qwen/Qwen3-8B>');
+const target = resolve(targetArg);
+const work = ensureDir(resolve(workArg));
+const pageUrl = fileUrl(target);
+const R = createResults();
+const { check } = R;
 
 const b = await launch({ profileDir: join(work, 'chrome-profile-live') });
 try {
@@ -75,8 +76,9 @@ try {
   check('no console errors', errs.length === 0, errs.map((e) => e.text).join(' | ').slice(0, 300));
   await ev("window.scrollTo(0, 0)");
   await b.screenshot(join(work, 'shot-live.png'));
+} catch (e) {
+  check('live test ran to the end', false, e.stack || String(e));
 } finally {
   await b.close();
 }
-console.log(`RESULT ${pass} passed, ${fail} failed`);
-process.exitCode = fail ? 1 : 0;
+R.finish();

@@ -6,11 +6,36 @@
 
 **바로 열기: <https://arknill.github.io/hf-backup-radar/>** (2026-12-14 스냅샷)
 
-내려받아 쓰려면 [`dist/hf-atrisk.html`](dist/hf-atrisk.html) 하나만 받아 더블클릭하면 됩니다. 설치할 것이 없고, 버튼을 누르기 전에는 어디에도 요청을 보내지 않습니다.
+내려받아 쓰려면 위 페이지에서 Ctrl+S로 저장하거나(형식은 「웹 페이지, HTML만」), [`dist/hf-atrisk.html`](dist/hf-atrisk.html)의 「Download raw file」 버튼으로 받아 더블클릭하면 됩니다. 설치할 것이 없고, 버튼을 누르기 전에는 어디에도 요청을 보내지 않습니다.
 
 ![목록 화면](assets/screenshot.png)
 
 법률 자문이 아니며 Hugging Face와 무관한 개인 프로젝트입니다.
+
+## 만든 까닭
+
+이 저장소는 커뮤니티에 올라온 질문 하나에 답하려고 만들었습니다.
+
+> 허깅페이스 규제 법안 도입 시, 삭제/비공개 될 것 같은 프로젝트 검색시키고, 그거 바로 연결하는 gui ~ list 형태의 백업 도우미 있으면 좋을듯한...
+
+질문에는 요구가 넷 들어 있고, 각각을 이렇게 채웠습니다.
+
+| 질문이 바란 것 | 이 저장소에서 | 어떻게 |
+|---|---|---|
+| 삭제·비공개 될 것 같은 프로젝트를 **찾아 준다** | 스캐너(`scan.ts`)와 그 결과인 스냅샷 | 법안 문안에서 기준을 뽑아 "누가 올렸나 · 무엇에서 파생됐나"를 Hub 공개 API로 조회합니다. 사람이 고른 추천 목록이 아니라, 어떤 규칙에 걸렸는지가 행마다 남는 검색 결과입니다 |
+| 그것에 **바로 연결**한다 | 목록의 링크와 라이브 검색 | 저장소 · 원본 모델 · 파일 하나하나의 직접 받기 주소 · ModelScope의 같은 이름 저장소로 한 번에 갑니다. 목록에 없는 것은 화면에서 Hub를 직접 검색해 더합니다 |
+| **GUI ~ 목록 형태** | `dist/hf-atrisk.html` | 설치가 필요 없는 HTML 파일 하나입니다. 걸러 보고, 정렬하고, 펼쳐 보고, 체크합니다. 같은 목록을 `list.md` · `list.csv`로도 둡니다 |
+| **백업 도우미** | 명령 · 스크립트 · 매니페스트 · 상태 확인 | 체크한 것을 받는 명령과 검증 명령을 만들어 주고, 받은 뒤에는 그 저장소가 사라졌는지 바뀌었는지 확인해 줍니다 |
+
+질문의 전제도 확인했습니다. "규제 법안"은 2026년 12월 9일 미국 하원에 발의된 TRACE Act입니다. 문안을 읽어 보면 모델을 지우라는 법이 아니라 올리는 사람과 받는 사람의 신원을 등록받으라는 법입니다. 그런데도 "삭제·비공개 될 것 같다"는 걱정에는 근거가 있습니다. 플랫폼이 면책을 받으려면 신고된 모델을 10영업일 안에 등록제로 돌리거나 내려야 하고, 개인 업로더는 정부 신분증을 내야 합니다. 그래서 이 목록은 "어떤 저장소가 그 조항에 해당하는가"를 기준으로 삼았고, 그중에서도 개인이 올린 양자화 · 파인튜닝본을 앞에 둡니다. 원본은 대개 다른 곳에도 있지만 이쪽은 그 계정이 지우면 끝이기 때문입니다.
+
+하지 않는 것도 적어 둡니다.
+
+- **대신 받아 주지 않습니다.** 받는 일은 각자의 컴퓨터에서 공식 `hf` 명령으로 합니다. 이 저장소는 모델 파일을 갖고 있지 않고 다시 배포하지도 않습니다.
+- **사라질 것을 예측하지 않습니다.** 행마다 붙는 신호는 "법안의 어느 조항에 해당하는가"라는 근거 표시입니다.
+- **등록제를 우회하지 않습니다.** 법이 시행돼 등록이 필요해진 저장소는 등록해야 받을 수 있습니다. 그 전에 받아 두는 것을 돕는 도구입니다.
+
+비슷한 때에 나온 [Model Bunker](https://github.com/SaschaHeyer/model-bunker)는 사람이 고른 모델을 하드웨어 등급별로 보관하는 스크립트 묶음입니다. 접근이 다릅니다. 그쪽은 무엇을 받아 둘지 골라 주고, 이 저장소는 무엇이 해당되는지 찾아 줍니다.
 
 ## 먼저 알아 둘 것
 
@@ -24,7 +49,7 @@
 ## 할 수 있는 것
 
 - **목록 보기**: 600개 저장소를 등급·구분·관계·국가·계정 유형·형식으로 거르고 정렬합니다. 저장소 이름을 누르면 바로 Hugging Face로 갑니다.
-- **백업 명령 만들기**: 체크한 저장소마다 `hf download` 명령과 검증 명령을 만들어 줍니다. 스냅샷 시점의 커밋 해시를 고정하므로 나중에 저장소가 바뀌어도 같은 파일을 받습니다.
+- **백업 명령 만들기**: 체크한 저장소마다 `hf download` 명령과 검증 명령을 만들어 줍니다. 스냅샷 시점의 커밋 해시를 고정하므로 나중에 저장소가 바뀌어도 같은 파일을 받습니다(라이브 검색으로 더한 행처럼 커밋을 모르면 `--revision` 없이 나옵니다).
 - **파일 골라 받기**: 행을 펼치면 파일별 크기·sha256과 직접 받기 링크가 나옵니다. GGUF 저장소에서 양자화 파일 하나만 고를 수 있습니다.
 - **내보내기**: 명령 복사, `backup.sh`, `manifest.json`(저장소·커밋·파일별 sha256), 마크다운 목록.
 - **라이브 검색**: 목록에 없는 저장소를 Hub API로 직접 찾습니다(특정 모델의 파생본 · 키워드 · 업로더).
@@ -37,20 +62,104 @@
 3. `명령 복사`를 눌러 터미널에 붙여 넣습니다. `hf` 명령은 `pip install -U huggingface_hub`로 설치합니다.
 4. 나중에 같은 페이지에서 `선택 상태 확인`을 누르면 그사이 사라졌거나 바뀐 저장소가 표시됩니다.
 
-만들어지는 명령은 이런 꼴입니다.
+운영체제별 설치와 실행은 [윈도우에서 쓰기](#윈도우에서-쓰기)와 [우분투(리눅스)에서 쓰기](#우분투리눅스에서-쓰기)에 따로 적었습니다. 양쪽에서 무엇을 실제로 돌려 봤는지는 [플랫폼별로 확인한 것](#플랫폼별로-확인한-것)에 있습니다.
+
+만들어지는 명령은 이런 꼴입니다(`<…>` 자리에 실제 값이 들어간 채로 나옵니다).
 
 ```
-hf download <저장소> --revision <커밋> --local-dir "./hf-backup/<저장소>"
-hf cache verify <저장소> --revision <커밋> --local-dir "./hf-backup/<저장소>"
+hf download <저장소> --revision "<커밋>" --local-dir "./hf-backup/<저장소>"
+hf cache verify <저장소> --revision "<커밋>" --local-dir "./hf-backup/<저장소>"
 ```
 
-파일을 고른 경우에는 `--include "<파일>"`이 붙고, 모델 카드와 설정 파일(`README.md` · `LICENSE*` · `*.json`)을 함께 받습니다.
+파일을 고른 경우에는 `--include "<파일>"`이 붙고, 모델 카드와 설정 파일(`README.md` · `LICENSE*` · `*.json`)을 함께 받습니다. 같은 줄을 PowerShell · 명령 프롬프트 · bash에 그대로 붙여 넣을 수 있습니다.
 
 - 파일 일부만 고르면 검증 명령이 "remote file(s) are missing locally" 경고를 냅니다. 고르지 않은 파일을 가리키는 정상 출력이고, 받은 파일의 체크섬은 그대로 대조됩니다.
 - 크기는 Hugging Face 사이트와 같은 십진 단위입니다(1 GB = 10⁹바이트).
 - 이름에 따옴표나 글롭 문자(`[ ] * ?`) 같은 것이 든 파일은 명령에 넣지 않습니다. 셸에서 다르게 해석될 수 있기 때문입니다. 그런 파일은 `직접 받기` 링크로 받습니다.
 - 용량이 부담되면 `manifest.json 저장`만 해 두어도 쓸모가 있습니다. 원본이 내려간 뒤 다른 경로로 구한 파일이 같은 파일인지 sha256으로 대조할 수 있습니다.
 - 받은 모델에는 각자의 라이선스가 그대로 적용됩니다. 다시 올리거나 나누기 전에 라이선스를 확인하세요.
+
+## 윈도우에서 쓰기
+
+**1. `hf` 설치.** PowerShell에서 아래 둘 중 하나를 실행합니다.
+
+```
+powershell -ExecutionPolicy ByPass -c "irm https://hf.co/cli/install.ps1 | iex"
+```
+
+```
+py -m pip install -U huggingface_hub
+```
+
+새 창을 열어 `hf version`이 나오면 됩니다. `hf`를 찾지 못한다고 나오면 파이썬의 `Scripts` 폴더가 PATH에 없는 것입니다. `where.exe hf`로 확인합니다.
+
+**2. 명령 붙여 넣기.** `명령 복사`로 받은 줄은 PowerShell과 명령 프롬프트에 그대로 붙여 넣으면 됩니다.
+
+**3. 항목이 많으면 스크립트로.** 선택 바에서 `PowerShell (윈도우)`를 고르고 `backup.ps1 저장`을 누른 뒤, 저장한 폴더에서 실행합니다.
+
+```
+powershell -ExecutionPolicy Bypass -File .\backup.ps1
+```
+
+브라우저로 받은 스크립트는 윈도우 기본 설정에서 그대로는 실행되지 않아서 `-ExecutionPolicy Bypass`가 필요합니다. 스크립트는 실패한 항목이 있어도 끝까지 돌고 마지막에 실패 목록을 보여 줍니다. `backup.sh`는 리눅스 · macOS · WSL · Git Bash용입니다.
+
+**4. 받을 폴더.** `D:/hf-backup`처럼 짧은 절대 경로를 권합니다. `D:\hf-backup`이나 `\\nas\share\hf`라고 적어도 `/`로 바꿔 씁니다.
+
+- 상대 경로(`./hf-backup`)는 명령을 실행하는 터미널의 현재 폴더 기준입니다. 관리자 PowerShell은 `C:\Windows\System32`에서 시작합니다.
+- FAT32로 포맷된 드라이브에는 4 GB를 넘는 파일을 쓸 수 없습니다. NTFS나 exFAT 드라이브를 쓰세요.
+- 전체 경로가 260자를 넘어도 `hf`는 받을 수 있지만, 탐색기나 다른 프로그램이 그 파일을 못 열 수 있습니다.
+- OneDrive가 동기화하는 폴더는 피하세요. 받은 파일이 그대로 업로드 대상이 됩니다.
+- 저장소 파일 이름에 윈도우가 허용하지 않는 문자가 있으면 그 파일은 윈도우에서 받을 수 없습니다. 화면이 해당 파일에 표시를 붙입니다.
+
+## 우분투(리눅스)에서 쓰기
+
+**1. `hf` 설치.** 터미널에서 아래 둘 중 하나를 실행합니다.
+
+```
+curl -LsSf https://hf.co/cli/install.sh | bash
+```
+
+```
+python3 -m venv ~/.venvs/hf
+~/.venvs/hf/bin/pip install -U huggingface_hub
+```
+
+첫째는 Hugging Face의 공식 설치 스크립트입니다. 둘째처럼 pip로 깔 때는 가상 환경을 쓰세요. 최근 우분투는 시스템 파이썬에 직접 `pip install`을 하면 `externally-managed-environment` 오류로 막습니다. `venv`가 없다고 나오면 `sudo apt install python3-venv`로 먼저 깝니다. 가상 환경에 깔았으면 `~/.venvs/hf/bin`을 PATH에 넣거나 `~/.venvs/hf/bin/hf`로 실행합니다. 새 터미널에서 `hf version`이 나오면 됩니다.
+
+**2. 화면 열기.** 받은 `hf-atrisk.html`을 브라우저에서 엽니다. 터미널에서는 `xdg-open hf-atrisk.html`입니다.
+
+**3. 명령 붙여 넣기.** `명령 복사`로 받은 줄을 터미널에 그대로 붙여 넣습니다. 윈도우에서 쓰는 줄과 글자 하나 다르지 않습니다.
+
+**4. 항목이 많으면 스크립트로.** 선택 바에서 `bash (리눅스 · macOS · WSL)`를 고르고 `backup.sh 저장`을 누른 뒤, 저장한 폴더에서 실행합니다.
+
+```
+bash backup.sh
+```
+
+스크립트는 실패한 항목이 있어도 끝까지 돌고 마지막에 실패 목록을 보여 줍니다. 하나라도 실패했으면 종료 코드가 1입니다.
+
+**5. 받을 폴더.** `/data/hf-backup`처럼 절대 경로를 권합니다.
+
+- 상대 경로(`./hf-backup`)는 명령을 실행하는 터미널의 현재 폴더 기준입니다.
+- 맨 앞의 `~`는 받지 않습니다. 명령 안에서 따옴표로 감싸기 때문에 셸이 홈 폴더로 펴 주지 않습니다. `/home/<사용자>/hf-backup`처럼 풀어 적습니다.
+- 외장 드라이브는 보통 `/media/<사용자>/<드라이브 이름>` 아래에 붙습니다. FAT32로 포맷돼 있으면 리눅스에서도 4 GB를 넘는 파일을 쓸 수 없습니다.
+- `sudo`로 실행하지 마세요. 받은 파일이 root 소유가 되고, 가상 환경에 깐 `hf`를 찾지 못합니다.
+
+## 플랫폼별로 확인한 것
+
+2026-12-14 기준입니다. 우분투는 개발 머신(24.04)과 GitHub Actions 러너(26.04), 윈도우는 GitHub Actions 러너(`windows-latest`, 빌드 26100)에서 실제로 실행했습니다.
+
+| 확인한 것 | 우분투 | 윈도우 |
+|---|---|---|
+| 스캐너 자체 시험 189건 | 통과 (Node.js 22 · 24, Bun) | 통과 (Node.js 22 · 24, Bun) |
+| 화면 로직 365건 | 통과 | 통과 |
+| 화면을 브라우저로 조작 | 크롬 통과 | 크롬 · 엣지 통과 |
+| 만든 명령 줄을 셸에 넣어 `hf`가 받는 인수 대조 | bash · PowerShell 7 | Windows PowerShell 5.1 · PowerShell 7 · 명령 프롬프트(코드 페이지 65001 · 949) · Git Bash |
+| 스크립트 실행(전부 성공 · 받기 실패 · 파일 없음 · 검증 실패) | `backup.sh`(bash) · `backup.ps1`(PowerShell 7) | `backup.ps1`(5.1 · 7) · `backup.sh`(Git Bash) |
+| 진짜 `hf`로 받고 sha256 대조 | 통과 (`hf` 1.4.1) | 통과 (`hf` 2.7.0, 세 셸 각각) |
+| 전체 스캔(약 1,800회 요청) | 통과 | 하지 않음(자체 시험만) |
+
+윈도우에서 하지 않은 전체 스캔은 목록을 새로 만들 때만 필요합니다. 목록을 보고 받는 데에는 필요 없습니다. 그 밖에 확인하지 못한 것은 [한계](#한계)에 있습니다.
 
 ## 지금 들어 있는 스냅샷 (2026-12-14 19:25 KST)
 
@@ -121,11 +230,16 @@ GGUF 저장소 250개를 통째로 받으면 103.9 TB입니다(중앙값 126 GB)
 
 ## 스냅샷 다시 만들기
 
-[Bun](https://bun.sh) 또는 Node.js 22.6 이상이 있으면 됩니다. 설치할 패키지는 없습니다.
+[Bun](https://bun.sh)이나 최신 Node.js 22 · 24가 있으면 됩니다. 설치할 패키지는 없습니다. 아래 명령은 PowerShell · 명령 프롬프트 · bash에서 같습니다.
 
 ```
-bun scan.ts --modelscope                            # 또는: node --experimental-strip-types scan.ts --modelscope
-bun scan.ts --only Qwen,deepseek-ai --max-rows 80   # 일부 계정만
+bun scan.ts --modelscope
+```
+
+Node.js로는 `node scan.ts --modelscope`입니다(예전 22.x에서 타입 관련 오류가 나면 `node --experimental-strip-types scan.ts --modelscope`). 일부 계정만 볼 때는 목록을 따옴표로 감쌉니다.
+
+```
+bun scan.ts --only "Qwen,deepseek-ai" --max-rows 80
 bun scan.ts --help
 ```
 
@@ -133,9 +247,14 @@ bun scan.ts --help
 - 429·403을 받으면 그 자리에서 멈춥니다(종료 코드 3). 다시 시도하거나 우회하지 않습니다. 응답은 `.cache/`에 남으므로 나중에 다시 실행하면 이어 갑니다.
 - 새로 받으려면 `--refresh`를 주거나 `.cache/`를 지웁니다.
 - `--modelscope`는 원본 저장소와 같은 이름의 저장소가 ModelScope에 있는지 확인합니다.
-- 결과는 `dist/`에 `snapshot.json` · `snapshot.js` · `list.md` · `list.csv` · `hf-atrisk.html`로 나옵니다.
+- 결과는 저장소의 `dist/`에 `snapshot.json` · `snapshot.js` · `list.md` · `list.csv` · `hf-atrisk.html`로 나옵니다. 어느 폴더에서 실행해도 `dist/`와 `.cache/`는 `scan.ts` 옆에 생깁니다. `list.csv`는 엑셀에서 바로 열리도록 UTF-8 BOM을 붙입니다.
+- 출력은 임시 파일에 쓴 뒤 한꺼번에 바꿉니다. `list.csv`를 엑셀로 열어 둔 채 실행하면 바꾸지 못하고 멈추는데, 엑셀을 닫고 다시 실행하면 캐시 덕에 요청 없이 끝납니다.
+- 종료 코드: 0 정상 · 1 오류 · 2 사용법 오류 · 3 429·403으로 중단 · 4 쓸 결과 없음(요청이 전부 실패했거나 0행 — 기존 `dist/`는 그대로 둠) · 130 Ctrl+C.
+- 회사 프록시나 TLS 검사 환경에서 요청이 전부 실패하면 오류의 원인 코드가 함께 찍힙니다. Node.js는 시스템 프록시 설정을 쓰지 않습니다.
 
-공개 페이지는 `gh-pages` 브랜치의 `index.html`이고, `dist/hf-atrisk.html`과 같은 파일입니다.
+화면(`index.html`)만 고쳤을 때는 `bun scan.ts --html-only`로 기존 `dist/snapshot.json`을 그대로 넣어 `dist/hf-atrisk.html`만 다시 만듭니다. 요청을 보내지 않고 스냅샷의 관측 시각도 바뀌지 않습니다.
+
+공개 페이지는 `gh-pages` 브랜치의 `index.html`이고, `dist/hf-atrisk.html`과 같은 파일입니다. 아래는 PowerShell과 bash에서 같고, 명령 프롬프트에서는 `cp` 대신 `copy`를 씁니다.
 
 ```
 git worktree add .tmp/pages gh-pages
@@ -148,20 +267,26 @@ git worktree remove .tmp/pages
 ## 시험
 
 ```
-bun scan.ts --self-test                                                                   # 스캐너 로직 134건 (네트워크 없음)
-mkdir -p .tmp/test
-node tests/gui-logic.mjs index.html fixtures/snapshot.sample.js .tmp/test tests/hf-resp   # 화면 로직 195건 (네트워크 없음)
-node tests/gui-test.mjs dist/hf-atrisk.html .tmp/test                                     # 헤드리스 크롬 조작 31건 (네트워크 없음)
-node tests/gui-live.mjs dist/hf-atrisk.html .tmp/test Qwen/Qwen3-8B                       # 라이브 기능 11건 (실제 API 5회)
+node tests/run.mjs
 ```
 
-뒤의 두 개는 `google-chrome`이 있어야 하고, 자체 임시 프로필(`.tmp/test` 아래)만 씁니다.
+`npm test`도 같습니다. 설치할 패키지는 없고, 네트워크 없이 아래 묶음을 차례로 돌립니다. Node.js 22 이상, 크롬이나 엣지, 파이썬 3이 있으면 전부 돌고, 없는 것이 있으면 그 묶음은 건너뜁니다. 임시 파일은 `.tmp/test`에만 씁니다.
 
-2026-12-14 스냅샷은 이렇게 확인했습니다.
+| 묶음 | 확인하는 것 |
+|---|---|
+| `scan-node` · `scan-bun` | 스캐너 자체 시험 189건(`bun scan.ts --self-test`와 같음) |
+| `gui-logic` | 화면 로직 365건: 필터 · 정렬 · 분류 · 등급 · 명령과 스크립트 생성 · 경고 · 요청 규율 |
+| `gui-test` | 헤드리스 브라우저로 화면을 실제로 조작 46건. 크롬과 엣지를 스스로 찾고, `CHROME_PATH`로 지정할 수도 있습니다 |
+| `shell-args` | 만들어진 명령과 스크립트를 가짜 `hf`로 실제 셸에서 실행해, `hf`가 받는 인수가 의도와 완전히 같은지 대조합니다. 있는 셸마다 돕니다(Windows PowerShell 5.1 · PowerShell 7 · 명령 프롬프트 · bash) |
 
-- 위 네 시험이 모두 통과했습니다.
-- 스냅샷의 파일 수와 크기가 `hf download --dry-run` 결과와 3개 저장소에서 일치했습니다.
-- 화면이 만든 명령으로 실제 한 건을 받아 `hf cache verify`를 통과했고, 받은 파일의 sha256이 스냅샷 기록과 같았습니다.
+`node tests/run.mjs --only gui-test`처럼 한 묶음만 돌릴 수 있습니다. 가짜 `hf`는 `.tmp/test` 아래 venv에만 설치되어 진짜 `hf`를 건드리지 않습니다.
+
+실제 Hugging Face를 쓰는 시험은 따로 있고 평소에는 돌리지 않습니다.
+
+- `node tests/gui-live.mjs dist/hf-atrisk.html .tmp/test Qwen/Qwen3-8B`: 라이브 기능 11건(요청 5회).
+- `tests/e2e-download.mjs`: 화면이 만든 명령으로 진짜 `hf`가 한 파일을 받고 sha256이 맞는지 확인합니다.
+
+GitHub Actions가 push와 PR마다 리눅스와 윈도우 러너에서 위 네 묶음을 돌립니다. PR에 `e2e` 라벨을 붙이면 윈도우 러너에서 진짜 `hf`로 받는 시험도 돕니다.
 
 ## 한계
 
@@ -171,7 +296,8 @@ node tests/gui-live.mjs dist/hf-atrisk.html .tmp/test Qwen/Qwen3-8B             
 - 계정 유형은 대리 지표입니다. 회사 연구소가 개인(user) 계정을 쓰는 예가 있습니다(`ai-forever` · `rednote-hilab`).
 - ModelScope 확인은 같은 이름의 저장소가 있는지만 봅니다. 내용이 같은지, 원 기관이 올린 것인지는 확인하지 않습니다.
 - 게이트가 걸린 저장소는 Hub에서 조건에 동의해야 받을 수 있습니다.
-- 화면은 한국어만 지원합니다. 크롬에서 시험했고 파이어폭스·사파리와 PowerShell에서의 동작은 확인하지 못했습니다.
+- 화면은 한국어만 지원합니다. 크롬과 엣지에서 시험했고 파이어폭스 · 사파리는 확인하지 못했습니다.
+- 명령과 `backup.ps1`은 GitHub Actions의 윈도우 러너에서 Windows PowerShell 5.1 · PowerShell 7 · 명령 프롬프트로 시험했고, `hf` 2.7.0으로 실제 파일을 받아 sha256까지 대조했습니다. 실제 FAT32 드라이브, 백신이나 OneDrive가 파일을 잡는 상황, 긴 경로 설정이 꺼진 윈도우는 시험하지 못했습니다(러너는 긴 경로 설정이 켜져 있었고 287자 경로로 받기와 검증이 됐습니다).
 
 ## 파일
 
@@ -180,10 +306,11 @@ node tests/gui-live.mjs dist/hf-atrisk.html .tmp/test Qwen/Qwen3-8B             
 | `dist/hf-atrisk.html` | 화면(스냅샷 포함 단일 파일). 공개 페이지와 같은 파일입니다 |
 | `dist/list.md` · `list.csv` · `snapshot.json` | 같은 목록의 마크다운 · CSV · 원자료 |
 | `index.html` | 화면 원본. 옆에 `snapshot.js`가 있으면 그것을 읽습니다 |
-| `scan.ts` | 스캐너. 의존 패키지 없음 |
+| `scan.ts` · `src/` | 스캐너 진입점과 모듈(인수 · HTTP · 계보 · 단계 · 출력). 의존 패키지 없음 |
 | `seeds.json` | 기준 계정과 키워드 |
 | `schema.ts` | 스냅샷·매니페스트 형식과 등급 규칙 |
-| `tests/` · `fixtures/` | 시험과 표본 데이터 |
+| `tests/` · `fixtures/` | 시험(`tests/run.mjs`가 한 번에 실행)과 표본 데이터 |
+| `package.json` · `.github/workflows/ci.yml` | `npm test` 한 줄 실행과 리눅스 · 윈도우 CI |
 
 ## 출처
 

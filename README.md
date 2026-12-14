@@ -6,11 +6,36 @@ Finds the Hugging Face model repos that could end up behind a registration wall,
 
 **Open the list: <https://arknill.github.io/hf-backup-radar/>** (snapshot of 2026-12-14)
 
-To use it offline, download [`dist/hf-atrisk.html`](dist/hf-atrisk.html) and double-click it. There is nothing to install, and the page sends no request anywhere until you press a button. The interface is in Korean for now.
+To use it offline, save the page above with Ctrl+S (as "Webpage, HTML Only"), or use the "Download raw file" button on [`dist/hf-atrisk.html`](dist/hf-atrisk.html), then double-click the file. There is nothing to install, and the page sends no request anywhere until you press a button. The interface is in Korean for now.
 
 ![The list view](assets/screenshot.png)
 
 This is not legal advice, and the project is not affiliated with Hugging Face.
+
+## Why this exists
+
+This repo was built to answer one question from a Korean online community (translated):
+
+> If a bill regulating Hugging Face comes in, it would be nice to have a backup helper, as a GUI or a list, that searches for the projects likely to be deleted or made private and links straight to them.
+
+The question asks for four things. Each is answered as follows.
+
+| What the question asks for | In this repo | How |
+|---|---|---|
+| **Find** the projects likely to be deleted or made private | The scanner (`scan.ts`) and the snapshot it produces | Criteria are taken from the bill text, and "who uploaded it" and "what is it derived from" are looked up through the public Hub API. The result is not a hand-picked recommendation list: every row records which rule it matched |
+| **Link straight** to them | Links in the list, and live search | One click to the repo, to the original model, to a direct download address for each file, and to the same-name repo on ModelScope. Anything not in the list can be searched on the Hub from the page and added |
+| **A GUI or a list** | `dist/hf-atrisk.html` | One HTML file with nothing to install. Filter, sort, expand and tick. The same list is also there as `list.md` and `list.csv` |
+| **A backup helper** | Commands, scripts, a manifest, a status check | It generates the download and verification commands for what you ticked, and later tells you whether those repos have vanished or changed |
+
+The premise of the question was checked too. The "bill" is the TRACE Act, introduced in the U.S. House on 2026-12-09. Read closely, it does not order models deleted; it makes platforms register the identity of people who upload and download. The worry about deletion is still well founded: to keep its safe harbor a platform must gate or remove a reported model within 10 business days, and an individual uploader must submit a government ID. So the list is built on "which repos fall under those clauses", and it puts quantizations and fine-tunes uploaded by individuals first. Originals usually exist elsewhere as well; those exist only as long as one account keeps them.
+
+What it does not do:
+
+- **It does not download for you.** Downloading happens on your own machine with the official `hf` command. This repo holds no model files and redistributes none.
+- **It does not predict what will disappear.** The signals on each row state which clause of the bill applies. They are evidence.
+- **It does not get around registration.** Once a law requires registration for a repo, you register to download it. This tool helps you take a copy before that.
+
+[Model Bunker](https://github.com/SaschaHeyer/model-bunker), published around the same time, is a set of scripts that archives a hand-picked catalog of models by hardware tier. The approach differs: it chooses what to keep for you, and this repo finds what is affected.
 
 ## Read this first
 
@@ -24,7 +49,7 @@ Section-by-section references are under [What the bill actually says](#what-the-
 ## What it does
 
 - **Browse**: 600 repos, filterable by risk label, tier, relation, country, account type and format, sortable by any column. A repo name links straight to Hugging Face.
-- **Generate backup commands**: an `hf download` line and a verification line per selected repo. The commit hash from the snapshot is pinned, so you get the same files even if the repo changes later.
+- **Generate backup commands**: an `hf download` line and a verification line per selected repo. The commit hash from the snapshot is pinned, so you get the same files even if the repo changes later (a row whose commit is unknown, such as some added by live search, gets no `--revision`).
 - **Pick files**: expanding a row shows each file with its size, sha256 and a direct download link. In a GGUF repo you can take a single quantization.
 - **Export**: copy the commands, save a `backup.sh`, save a `manifest.json` (repo, commit, per-file sha256), or copy a Markdown list.
 - **Live search**: look up repos that are not in the list directly on the Hub API (derivatives of a model, a keyword, or an uploader).
@@ -37,20 +62,104 @@ Section-by-section references are under [What the bill actually says](#what-the-
 3. Press `명령 복사` (copy commands) and paste into a terminal. The `hf` command comes from `pip install -U huggingface_hub`.
 4. Later, press `선택 상태 확인` (check selected) on the same page to see what has disappeared or changed.
 
-The generated commands look like this:
+Installation and running are described per operating system under [On Windows](#on-windows) and [On Ubuntu (Linux)](#on-ubuntu-linux). What was actually run on each is in [What was verified on each platform](#what-was-verified-on-each-platform).
+
+The generated commands look like this (with real values in place of `<…>`):
 
 ```
-hf download <repo> --revision <commit> --local-dir "./hf-backup/<repo>"
-hf cache verify <repo> --revision <commit> --local-dir "./hf-backup/<repo>"
+hf download <repo> --revision "<commit>" --local-dir "./hf-backup/<repo>"
+hf cache verify <repo> --revision "<commit>" --local-dir "./hf-backup/<repo>"
 ```
 
-When you pick files, `--include "<file>"` is added, together with the model card and config files (`README.md`, `LICENSE*`, `*.json`).
+When you pick files, `--include "<file>"` is added, together with the model card and config files (`README.md`, `LICENSE*`, `*.json`). The same lines can be pasted into PowerShell, Command Prompt or bash as they are.
 
 - With a partial pick, the verify command warns that "remote file(s) are missing locally". That refers to the files you did not pick; the checksums of what you downloaded are still compared.
 - Sizes use decimal units, as on the Hugging Face website (1 GB = 10⁹ bytes).
 - Files whose names contain quote characters or glob characters (`[ ] * ?`) and the like are left out of generated commands, because a shell or the `--include` pattern matcher could read them differently. Use the direct download link for those.
 - If disk space is the problem, saving only `manifest.json` is still useful: once an original is gone, you can check a copy obtained elsewhere against the recorded sha256.
 - Every model keeps its own license. Check it before you redistribute anything.
+
+## On Windows
+
+**1. Install `hf`.** Run one of these in PowerShell:
+
+```
+powershell -ExecutionPolicy ByPass -c "irm https://hf.co/cli/install.ps1 | iex"
+```
+
+```
+py -m pip install -U huggingface_hub
+```
+
+Open a new window and check that `hf version` prints a version. If `hf` is not found, Python's `Scripts` folder is not on your PATH; `where.exe hf` shows whether it can be located.
+
+**2. Paste the commands.** The lines from `명령 복사` (copy commands) work as they are in PowerShell and in Command Prompt.
+
+**3. Use a script for many items.** Choose `PowerShell (윈도우)` in the selection bar, press `backup.ps1 저장`, then run it from the folder you saved it in:
+
+```
+powershell -ExecutionPolicy Bypass -File .\backup.ps1
+```
+
+A script downloaded with a browser does not run under the default Windows settings, which is why `-ExecutionPolicy Bypass` is needed. The script keeps going when an item fails and lists the failures at the end. `backup.sh` is for Linux, macOS, WSL and Git Bash.
+
+**4. Choose the destination folder.** A short absolute path such as `D:/hf-backup` is best. `D:\hf-backup` and `\\nas\share\hf` are accepted too and converted to forward slashes.
+
+- A relative path (`./hf-backup`) is relative to the current folder of the terminal that runs the command. An administrator PowerShell starts in `C:\Windows\System32`.
+- A drive formatted as FAT32 cannot hold a file larger than 4 GB. Use an NTFS or exFAT drive.
+- `hf` can still download when the full path exceeds 260 characters, but File Explorer and other programs may not be able to open that file.
+- Avoid folders that OneDrive syncs, or the downloaded files become upload candidates.
+- A repo file whose name contains characters Windows does not allow cannot be downloaded on Windows. The page marks such files.
+
+## On Ubuntu (Linux)
+
+**1. Install `hf`.** Run one of these in a terminal:
+
+```
+curl -LsSf https://hf.co/cli/install.sh | bash
+```
+
+```
+python3 -m venv ~/.venvs/hf
+~/.venvs/hf/bin/pip install -U huggingface_hub
+```
+
+The first is Hugging Face's official installer. If you install with pip as in the second, use a virtual environment: recent Ubuntu releases refuse a direct `pip install` into the system Python with an `externally-managed-environment` error. If `venv` is reported missing, install it first with `sudo apt install python3-venv`. With a virtual environment, put `~/.venvs/hf/bin` on your PATH or call `~/.venvs/hf/bin/hf` directly. Open a new terminal and check that `hf version` prints a version.
+
+**2. Open the page.** Open the downloaded `hf-atrisk.html` in a browser, or run `xdg-open hf-atrisk.html`.
+
+**3. Paste the commands.** Paste the lines from `명령 복사` (copy commands) into the terminal as they are. They are character for character the same lines used on Windows.
+
+**4. Use a script for many items.** Choose `bash (리눅스 · macOS · WSL)` in the selection bar, press `backup.sh 저장`, then run it from the folder you saved it in:
+
+```
+bash backup.sh
+```
+
+The script keeps going when an item fails and lists the failures at the end. Its exit code is 1 if anything failed.
+
+**5. Choose the destination folder.** An absolute path such as `/data/hf-backup` is best.
+
+- A relative path (`./hf-backup`) is relative to the current folder of the terminal that runs the command.
+- A leading `~` is not accepted. The path is quoted inside the command, so the shell would not expand it to your home folder. Write it out, as in `/home/<user>/hf-backup`.
+- An external drive is usually mounted under `/media/<user>/<drive name>`. If it is formatted as FAT32, the 4 GB per-file limit applies on Linux too.
+- Do not run the commands with `sudo`. The files would end up owned by root, and an `hf` installed in a virtual environment would not be found.
+
+## What was verified on each platform
+
+As of 2026-12-14. Ubuntu means the development machine (24.04) and a GitHub Actions runner (26.04); Windows means a GitHub Actions runner (`windows-latest`, build 26100). Everything below was actually executed there.
+
+| Check | Ubuntu | Windows |
+|---|---|---|
+| Scanner self-test, 189 checks | pass (Node.js 22 and 24, Bun) | pass (Node.js 22 and 24, Bun) |
+| Page logic, 365 checks | pass | pass |
+| Driving the page in a browser | Chrome, pass | Chrome and Edge, pass |
+| Generated command lines run in a shell, arguments received by `hf` compared | bash, PowerShell 7 | Windows PowerShell 5.1, PowerShell 7, Command Prompt (code pages 65001 and 949), Git Bash |
+| Script runs (all good, failed download, missing file, failed verification) | `backup.sh` (bash), `backup.ps1` (PowerShell 7) | `backup.ps1` (5.1 and 7), `backup.sh` (Git Bash) |
+| Real download with `hf`, sha256 compared | pass (`hf` 1.4.1) | pass (`hf` 2.7.0, from each of three shells) |
+| Full scan (about 1,800 requests) | pass | not run (self-test only) |
+
+The full scan that was not run on Windows is needed only to rebuild the list, not to browse it or to download. Everything else that was not verified is under [Limitations](#limitations).
 
 ## What is in the current snapshot (2026-12-14 10:25 UTC)
 
@@ -121,11 +230,16 @@ The reference is the copy of the bill published by the sponsor's office (dated 2
 
 ## Rebuild the snapshot
 
-You need [Bun](https://bun.sh) or Node.js 22.6 or later. There are no packages to install.
+You need [Bun](https://bun.sh) or a current Node.js 22 or 24. There are no packages to install. The commands below are the same in PowerShell, Command Prompt and bash.
 
 ```
-bun scan.ts --modelscope                            # or: node --experimental-strip-types scan.ts --modelscope
-bun scan.ts --only Qwen,deepseek-ai --max-rows 80   # a few accounts only
+bun scan.ts --modelscope
+```
+
+With Node.js it is `node scan.ts --modelscope` (on an older 22.x that reports a TypeScript-related error, use `node --experimental-strip-types scan.ts --modelscope`). To scan only a few accounts, quote the list:
+
+```
+bun scan.ts --only "Qwen,deepseek-ai" --max-rows 80
 bun scan.ts --help
 ```
 
@@ -133,9 +247,14 @@ bun scan.ts --help
 - On HTTP 429 or 403 the scanner stops immediately with exit code 3. It does not retry or work around the block. Responses are kept in `.cache/`, so a later run picks up where it stopped.
 - Use `--refresh`, or delete `.cache/`, to fetch everything again.
 - `--modelscope` checks whether a repo with the same name as each origin repo exists on ModelScope.
-- Output goes to `dist/`: `snapshot.json`, `snapshot.js`, `list.md`, `list.csv`, `hf-atrisk.html`.
+- Output goes to the repo's `dist/`: `snapshot.json`, `snapshot.js`, `list.md`, `list.csv`, `hf-atrisk.html`. Wherever you run it from, `dist/` and `.cache/` are created next to `scan.ts`. `list.csv` carries a UTF-8 BOM so that Excel opens it correctly.
+- Outputs are written to temporary files and swapped in together. If `list.csv` is open in Excel the swap cannot happen and the run stops; close Excel and run again, and the cache makes it finish without new requests.
+- Exit codes: 0 ok, 1 error, 2 usage error, 3 stopped on 429/403, 4 nothing to write (every request failed or there are no rows; the existing `dist/` is left alone), 130 interrupted with Ctrl+C.
+- Behind a corporate proxy or TLS inspection every request can fail; the error then includes the underlying cause code. Node.js does not use the system proxy settings.
 
-The public page is `index.html` on the `gh-pages` branch. It is the same file as `dist/hf-atrisk.html`.
+When only the page (`index.html`) has changed, `bun scan.ts --html-only` rebuilds `dist/hf-atrisk.html` from the existing `dist/snapshot.json`. It makes no request and leaves the snapshot's observation time as it was.
+
+The public page is `index.html` on the `gh-pages` branch. It is the same file as `dist/hf-atrisk.html`. The steps below are the same in PowerShell and bash; in Command Prompt use `copy` instead of `cp`.
 
 ```
 git worktree add .tmp/pages gh-pages
@@ -148,20 +267,26 @@ git worktree remove .tmp/pages
 ## Tests
 
 ```
-bun scan.ts --self-test                                                                   # scanner logic, 134 checks, no network
-mkdir -p .tmp/test
-node tests/gui-logic.mjs index.html fixtures/snapshot.sample.js .tmp/test tests/hf-resp   # GUI logic, 195 checks, no network
-node tests/gui-test.mjs dist/hf-atrisk.html .tmp/test                                     # headless Chrome interaction, 31 checks, no network
-node tests/gui-live.mjs dist/hf-atrisk.html .tmp/test Qwen/Qwen3-8B                       # live features, 11 checks, 5 real API calls
+node tests/run.mjs
 ```
 
-The last two need `google-chrome` and use only a throwaway profile under `.tmp/test`.
+`npm test` does the same. There is nothing to install, and the suites below run one after another without network access. With Node.js 22 or later, Chrome or Edge, and Python 3 everything runs; a suite whose requirement is missing is skipped. Temporary files go to `.tmp/test` only.
 
-The 2026-12-14 snapshot was checked as follows:
+| Suite | What it checks |
+|---|---|
+| `scan-node`, `scan-bun` | The scanner's 189 offline checks (same as `bun scan.ts --self-test`) |
+| `gui-logic` | 365 checks of the page logic: filters, sorting, classification, the risk rule, command and script generation, warnings, request pacing |
+| `gui-test` | 46 checks that drive the page in a headless browser. Chrome and Edge are found automatically; `CHROME_PATH` overrides the choice |
+| `shell-args` | Runs the generated commands and scripts in real shells against a stub `hf` and compares the arguments `hf` receives with the intended ones, exactly. Runs in every shell that is present (Windows PowerShell 5.1, PowerShell 7, Command Prompt, bash) |
 
-- All four suites above passed.
-- File counts and sizes in the snapshot matched `hf download --dry-run` for three repos.
-- One real backup was run with the commands the page generated. `hf cache verify` passed, and the sha256 of the downloaded file matched the value recorded in the snapshot.
+A single suite can be run with, for example, `node tests/run.mjs --only gui-test`. The stub `hf` is installed only into a venv under `.tmp/test` and never touches a real `hf`.
+
+The tests that contact Hugging Face are separate and are not part of the normal run:
+
+- `node tests/gui-live.mjs dist/hf-atrisk.html .tmp/test Qwen/Qwen3-8B`: 11 checks of the live features (5 requests).
+- `tests/e2e-download.mjs`: downloads one file with the real `hf` using the commands the page generates and checks its sha256.
+
+GitHub Actions runs the four suites on Linux and Windows runners for every push and pull request. Labelling a pull request `e2e` also runs the real-download test on a Windows runner.
 
 ## Limitations
 
@@ -171,7 +296,8 @@ The 2026-12-14 snapshot was checked as follows:
 - Account type is a proxy. Some company labs publish from user-type accounts (`ai-forever`, `rednote-hilab`).
 - The ModelScope check only tests whether a repo of the same name exists. It does not compare contents or confirm who uploaded it.
 - Gated repos still require you to accept their terms on the Hub.
-- The interface is Korean only. It was tested in Chrome; Firefox, Safari and pasting the commands into PowerShell were not tested.
+- The interface is Korean only. It was tested in Chrome and Edge; Firefox and Safari were not tested.
+- The commands and `backup.ps1` were tested on GitHub Actions Windows runners in Windows PowerShell 5.1, PowerShell 7 and Command Prompt, including a real download with `hf` 2.7.0 whose sha256 was compared. Real FAT32 media, antivirus or OneDrive holding a file, and Windows with long paths disabled were not tested (the runner had long paths enabled; a 287-character path downloaded and verified there).
 
 ## Files
 
@@ -180,10 +306,11 @@ The 2026-12-14 snapshot was checked as follows:
 | `dist/hf-atrisk.html` | The page, with the snapshot embedded. Same file as the public page |
 | `dist/list.md`, `list.csv`, `snapshot.json` | The same list as Markdown, CSV and raw data |
 | `index.html` | Page source. Reads `snapshot.js` from the same folder when present |
-| `scan.ts` | The scanner. No dependencies |
+| `scan.ts`, `src/` | Scanner entry point and modules (arguments, HTTP, lineage, stages, output). No dependencies |
 | `seeds.json` | Seed accounts and keywords |
 | `schema.ts` | Snapshot and manifest formats, and the risk rule |
-| `tests/`, `fixtures/` | Tests and sample data |
+| `tests/`, `fixtures/` | Tests (`tests/run.mjs` runs them all) and sample data |
+| `package.json`, `.github/workflows/ci.yml` | `npm test` as a one-liner, and CI on Linux and Windows |
 
 ## Sources
 

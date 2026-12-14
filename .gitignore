@@ -10,9 +10,16 @@ CLAUDE.md
 PLAN.txt
 .env
 
+# Tooling and the default backup folder of the generated commands
+node_modules/
+hf-backup/
+
 # IDE / OS
 .vscode/
 .idea/
 *.swp
 .DS_Store
 Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+*.lnk

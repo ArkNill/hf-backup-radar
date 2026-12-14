@@ -1,22 +1,132 @@
-// Offline GUI checks in a real (headless) Chrome: render, filters, sort, expand, select, exports, persistence.
-// No button that triggers a network call is pressed here.
+// Offline GUI checks in a real (headless) Chrome or Edge: render, filters, sort, expand, select, exports,
+// persistence, plus the browser lifecycle on failure paths. No button that triggers a network call is pressed.
 // usage: node gui-test.mjs <dir containing index.html + snapshot.js | single html> <workdir>
 import { launch } from './cdp.mjs';
-import { mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { statSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
+import {
+  IS_WIN, PS_PARSE_COMMAND, bashFileArgs, createResults, ensureDir, fileUrl, findShells, pidsWithArg, requireArgs,
+  rmRetry, run, sleep,
+  readFileRetry,
+} from './lib.mjs';
 
-const target = resolve(process.argv[2]);
-const work = resolve(process.argv[3]);
-const pageUrl = 'file://' + (statSync(target).isDirectory() ? join(target, 'index.html') : target);
+const [targetArg, workArg] = requireArgs(2, 'node tests/gui-test.mjs <index dir | single html> <workdir>');
+const target = resolve(targetArg);
+const work = ensureDir(resolve(workArg));
+const pageUrl = fileUrl(statSync(target).isDirectory() ? join(target, 'index.html') : target);
 const dl = join(work, 'downloads');
-rmSync(dl, { recursive: true, force: true }); mkdirSync(dl, { recursive: true });
+await rmRetry(dl);
+ensureDir(dl);
 
-let pass = 0, fail = 0;
-const check = (name, ok, detail = '') => { if (ok) pass++; else fail++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' :: ' + detail : ''}`); };
+const R = createResults();
+const { check } = R;
+const { shells } = findShells();
+const shellExe = (name) => shells.find((s) => s.name === name)?.exe ?? null;
 
+// ---------------------------------------------------------------- lifecycle: failures leave no browser behind
+async function leftovers(profileDir) {
+  // Helpers can take a moment to notice that the main process is gone.
+  for (let i = 0; i < 20; i++) {
+    const pids = pidsWithArg(profileDir);
+    if (pids === null || pids.length === 0) return pids;
+    await sleep(250);
+  }
+  return pidsWithArg(profileDir);
+}
+
+{
+  const prof = join(work, 'chrome-profile-badport');
+  let threw = null;
+  try {
+    const b = await launch({ profileDir: prof, _connectPort: 9 });
+    await b.close();
+  } catch (e) {
+    threw = e;
+  }
+  check('launch fails cleanly when the devtools port is wrong', !!threw, threw ? threw.message.slice(0, 120) : 'no error');
+  const left = await leftovers(prof);
+  if (left === null) R.skip('no browser process after failed launch', 'cannot list processes here');
+  else check('no browser process after failed launch', left.length === 0, `pids=${left.join(',')}`);
+}
+{
+  const prof = join(work, 'chrome-profile-missing');
+  const b = await launch({ profileDir: prof });
+  let threw = null;
+  try {
+    await b.goto(fileUrl(join(work, 'does-not-exist.html')));
+  } catch (e) {
+    threw = e;
+  } finally {
+    await b.close();
+  }
+  check('navigation to a missing page throws', !!threw, threw ? threw.message.slice(0, 120) : 'no error');
+  const left = await leftovers(prof);
+  if (left === null) R.skip('no browser process after close', 'cannot list processes here');
+  else check('no browser process after close', left.length === 0, `pids=${left.join(',')}`);
+  let profileGone = false;
+  try {
+    statSync(prof);
+  } catch {
+    profileGone = true;
+  }
+  check('profile directory removed after close', profileGone);
+}
+
+// ---------------------------------------------------------------- script file checks
+async function checkShellScript(file) {
+  const buf = await readFileRetry(file);
+  const text = buf.toString('utf8');
+  check('backup.sh has no BOM', !(buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf));
+  check('backup.sh uses LF line ends', !text.includes('\r'));
+  const bash = shellExe('bash');
+  if (!bash) {
+    R.skip('backup.sh passes bash -n', 'bash not found');
+  } else {
+    // Syntax check only (-n): the script itself must never run here, it would call the real hf.
+    const inv = bashFileArgs(bash, file);
+    inv.args.splice(inv.args.length - 1, 0, '-n');
+    const n = await run(inv, { timeoutMs: 60000 });
+    check('backup.sh passes bash -n', n.code === 0, (n.stderr || '').trim().slice(0, 300));
+  }
+  console.log('backup.sh head:\n' + text.split('\n').slice(0, 14).join('\n'));
+}
+
+async function checkPowerShellScript(file) {
+  const buf = await readFileRetry(file);
+  check('backup.ps1 starts with a UTF-8 BOM', buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf, buf.subarray(0, 3).toString('hex'));
+  const text = buf.toString('utf8');
+  const lf = (text.match(/\n/g) || []).length;
+  const crlf = (text.match(/\r\n/g) || []).length;
+  check('backup.ps1 uses CRLF line ends only', lf > 0 && lf === crlf, `lf=${lf} crlf=${crlf}`);
+  let parsed = 0;
+  for (const name of ['powershell', 'pwsh']) {
+    const exe = shellExe(name);
+    if (!exe) continue;
+    parsed++;
+    const r = await run({ file: exe, args: ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', PS_PARSE_COMMAND], options: {} }, {
+      env: { ...process.env, HF_PS_PARSE_FILE: file }, timeoutMs: 120000,
+    });
+    check(`backup.ps1 parses without errors in ${name}`, r.code === 0, (r.stdout + r.stderr).trim().slice(0, 400));
+  }
+  // PowerShell is only an expected shell on Windows (same rule as shell-args); elsewhere its absence is not a SKIP.
+  if (!parsed && IS_WIN) R.skip('backup.ps1 parses without errors', 'neither powershell nor pwsh found');
+  else if (!parsed) R.info('backup.ps1 parse check not run: no pwsh on this machine');
+  console.log('backup.ps1 head:\n' + text.split(/\r?\n/).slice(0, 14).join('\n'));
+}
+
+async function checkScriptFile(d) {
+  const name = d.suggestedFilename || basename(d.filePath || '');
+  const file = d.filePath || join(dl, name);
+  if (name.endsWith('.ps1')) await checkPowerShellScript(file);
+  else if (name.endsWith('.sh')) await checkShellScript(file);
+  else check('script download has a known extension', false, name);
+  return name;
+}
+
+// ---------------------------------------------------------------- the page
 const b = await launch({ profileDir: join(work, 'chrome-profile') });
 try {
+  console.log('browser:', b.executable);
   await b.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dl, eventsEnabled: true });
   await b.send('Emulation.setFocusEmulationEnabled', { enabled: true });
   await b.goto(pageUrl);
@@ -83,7 +193,8 @@ try {
   check('row expands', !!detail, (detail || '').slice(0, 200));
   const cmdBefore = await ev("(() => { const d = document.querySelector('#gridBody tr.detailrow pre.cmd'); return d ? d.textContent : null; })()");
   console.log('row command (whole repo):\n' + cmdBefore);
-  check('whole-repo command pins revision', !!cmdBefore && /^hf download \S+ --revision [0-9a-f]{40} --local-dir "\.\/hf-backup\/[^"]+"/m.test(cmdBefore) && /^hf cache verify \S+ --revision [0-9a-f]{40} --local-dir "/m.test(cmdBefore));
+  // The sha may be bare (older pages) or double-quoted (current pages, so PowerShell never reads it as a number).
+  check('whole-repo command pins revision', !!cmdBefore && /^hf download \S+ --revision ("?)[0-9a-f]{40}\1 --local-dir "\.\/hf-backup\/[^"]+"/m.test(cmdBefore) && /^hf cache verify \S+ --revision ("?)[0-9a-f]{40}\1 --local-dir "/m.test(cmdBefore));
   const picked = await ev("(() => { const c = document.querySelector('#gridBody tr.detailrow input[data-act=\"pick\"]'); if (!c) return null; c.click(); return c.dataset.path; })()");
   const cmdAfter = await ev("(() => { const d = document.querySelector('#gridBody tr.detailrow pre.cmd'); return d ? d.textContent : null; })()");
   console.log('picked file:', picked, '\nrow command (picked):\n' + cmdAfter);
@@ -106,28 +217,57 @@ try {
   const clip = await ev("navigator.clipboard.readText().catch(e => 'CLIPBOARD-ERR ' + e.message)");
   const cmdLines = outCmd.split('\n').filter((l) => l.trim());
   check('copy commands: download+verify per row', cmdLines.filter((l) => l.startsWith('hf download ')).length === 3 && cmdLines.filter((l) => l.startsWith('hf cache verify ')).length === 3, `lines=${cmdLines.length}`);
-  check('clipboard received the commands', clip === outCmd || clip.trim() === outCmd.trim(), clip.slice(0, 80));
+  // Windows hands clipboard text back with CRLF line endings; the page writes LF.
+  const lf = (t) => String(t).replace(/\r\n/g, '\n').trim();
+  check('clipboard received the commands', lf(clip) === lf(outCmd), JSON.stringify({ got: String(clip).length, want: outCmd.length, crlf: /\r\n/.test(String(clip)), head: String(clip).slice(0, 60) }));
   await click('#bMd');
   await b.wait(300);
   const outMd = await ev("document.getElementById('outText').value");
   console.log('markdown:\n' + outMd.split('\n').slice(0, 3).join('\n'));
   check('markdown list has 3 linked items', outMd.split('\n').filter((l) => /^- \[[^\]]+\]\(https:\/\/huggingface\.co\/[^)]+\) — /.test(l)).length === 3);
 
-  await click('#bSh'); await b.wait(800);
-  await click('#bManifest'); await b.wait(800);
-  const files = readdirSync(dl);
-  console.log('downloads:', files.join(', '));
-  const sh = files.find((f) => f.endsWith('.sh'));
-  const mf = files.find((f) => f.endsWith('.json'));
-  check('backup.sh downloaded', !!sh);
-  if (sh) {
-    let syntaxOk = true; try { execFileSync('bash', ['-n', join(dl, sh)]); } catch { syntaxOk = false; }
-    check('backup.sh passes bash -n', syntaxOk);
-    console.log('backup.sh head:\n' + readFileSync(join(dl, sh), 'utf8').split('\n').slice(0, 14).join('\n'));
+  // Script export: one file per shell when the page offers a shell switch (#shellSel), else the old backup.sh.
+  const scriptBtn = (await ev("document.getElementById('bScript') ? '#bScript' : document.getElementById('bSh') ? '#bSh' : null"));
+  const choices = await ev(`(() => {
+    const el = document.getElementById('shellSel');
+    if (!el) return null;
+    if (el.tagName === 'SELECT') return [...el.options].map(o => o.value);
+    return [...el.querySelectorAll('input[type=radio], button, [data-shell]')].map(x => x.dataset.shell || x.value).filter(Boolean);
+  })()`);
+  const chooseShell = (v) => ev(`(() => {
+    const el = document.getElementById('shellSel'); const v = ${JSON.stringify(v)};
+    if (el.tagName === 'SELECT') { el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); return el.value === v; }
+    const x = [...el.querySelectorAll('input[type=radio], button, [data-shell]')].find(x => (x.dataset.shell || x.value) === v);
+    if (!x) return false; x.click(); return true;
+  })()`);
+  check('script export button present', !!scriptBtn);
+  const scriptNames = [];
+  const exportScript = async (label) => {
+    await click(scriptBtn);
+    try {
+      const d = await b.waitForDownload();
+      check(`script downloaded (${label})`, true, d.suggestedFilename);
+      scriptNames.push(await checkScriptFile(d));
+    } catch (e) {
+      check(`script downloaded (${label})`, false, e.message);
+    }
+  };
+  if (scriptBtn && choices === null) {
+    R.skip('shell switch exercises every shell', '#shellSel not on this page');
+    await exportScript('default');
+  } else if (scriptBtn) {
+    check('shell switch offers two shells', choices.length >= 2, JSON.stringify(choices));
+    for (const v of choices) {
+      check(`shell switch selects ${v}`, await chooseShell(v));
+      await exportScript(v);
+    }
+    check('shell switch yields backup.ps1 and backup.sh', scriptNames.some((n) => n.endsWith('.ps1')) && scriptNames.some((n) => n.endsWith('.sh')), scriptNames.join(', '));
   }
-  check('manifest.json downloaded', !!mf);
-  if (mf) {
-    const m = JSON.parse(readFileSync(join(dl, mf), 'utf8'));
+  await click('#bManifest');
+  const mfDl = await b.waitForDownload().catch((e) => ({ error: e }));
+  check('manifest.json downloaded', !mfDl.error && /\.json$/.test(mfDl.suggestedFilename || ''), mfDl.error ? mfDl.error.message : mfDl.suggestedFilename);
+  if (!mfDl.error) {
+    const m = JSON.parse(await readFileRetry(mfDl.filePath || join(dl, mfDl.suggestedFilename), 'utf8'));
     check('manifest schema + 3 items', m.schema === 'hf-atrisk-manifest/1' && Array.isArray(m.items) && m.items.length === 3, `schema=${m.schema} items=${m.items?.length}`);
     const withPick = m.items.find((i) => i.id === firstId);
     check('manifest carries the picked file', !!withPick && withPick.files.length === 1 && withPick.files[0].path === picked, JSON.stringify(withPick?.files?.[0] ?? null).slice(0, 160));
@@ -150,8 +290,10 @@ try {
   check('no JS exceptions overall', b.exceptions.length === 0, b.exceptions.join(' | ').slice(0, 400));
   const errs2 = b.consoleLog.filter((c) => /error/.test(c.type));
   check('no console errors overall', errs2.length === 0, errs2.map((e) => e.text).join(' | ').slice(0, 400));
+} catch (e) {
+  check('gui test ran to the end', false, e.stack || String(e));
 } finally {
   await b.close();
 }
-console.log(`RESULT ${pass} passed, ${fail} failed`);
-process.exitCode = fail ? 1 : 0;
+if (IS_WIN) console.log('platform: windows');
+R.finish();

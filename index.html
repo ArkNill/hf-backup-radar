@@ -23,7 +23,7 @@ header,main{max-width:1440px;margin:0 auto;padding:0 16px}
 header h1{margin:16px 0 2px;font-size:24px}
 header .sub{margin:0 0 8px;color:var(--muted)}
 .meta,.bill{margin:2px 0;color:var(--fg)}
-.meta span+span::before,.facts>span+span::before{content:" · ";color:var(--muted)}
+.meta>span+span::before,.facts>span+span::before{content:" · ";color:var(--muted)}
 .banner{background:var(--warn-bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:10px 0}
 details.box{border:1px solid var(--line);border-radius:6px;margin:12px 0;background:var(--panel)}
 details.box>summary{cursor:pointer;padding:8px 12px;font-weight:600}
@@ -38,7 +38,7 @@ table.seeds th,table.seeds td{border-bottom:1px solid var(--line);padding:3px 10
 .chip{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:999px;padding:1px 9px;font-size:12px;cursor:pointer}
 .chip[aria-pressed=true]{background:var(--chip-on);color:var(--chip-on-fg);border-color:var(--chip-on)}
 .chip .cnt{opacity:.7;margin-left:4px}
-input[type=text],input[type=search],input[type=number]{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:3px 6px;font:inherit}
+input[type=text],input[type=search],input[type=number],select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:3px 6px;font:inherit}
 input[type=number]{width:90px}
 #q{width:280px}
 button{font:inherit;cursor:pointer}
@@ -47,7 +47,8 @@ button{font:inherit;cursor:pointer}
 .btn:disabled{opacity:.5;cursor:default}
 .btn.primary{background:var(--chip-on);color:var(--chip-on-fg);border-color:var(--chip-on)}
 .resinfo{color:var(--muted);font-size:13px}
-.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:6px}
+/* A bounded scroll box: position:sticky on the header row only sticks inside the nearest scrolling ancestor. */
+.tablewrap{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:6px}
 table.grid{border-collapse:collapse;width:100%;min-width:1200px;font-size:13px}
 table.grid th,table.grid td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
 table.grid thead th{background:var(--panel2);white-space:nowrap;position:sticky;top:0;z-index:1}
@@ -92,10 +93,27 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
 #selbar{position:fixed;left:0;right:0;bottom:0;background:var(--panel2);border-top:1px solid var(--line);padding:6px 16px;z-index:5}
 #selbar .row1{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;max-width:1440px;margin:0 auto}
 #selbar .row2{max-width:1440px;margin:2px auto 0;font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px}
-#dest{width:180px}
+#selbar .row3{max-width:1440px;margin:2px auto 0;font-size:12px;display:flex;flex-direction:column;gap:2px}
+.destbox{display:inline-flex;flex-direction:column;max-width:100%}
+.destbox>label{display:flex;align-items:center;gap:4px;white-space:nowrap}
+#dest{width:min(40ch,100%);flex:0 1 40ch;min-width:8ch}
+#destNorm{font-size:12px;color:var(--muted)}
+.pwarn .wtag{display:inline-block;border:1px solid var(--elev);color:var(--elev);border-radius:4px;padding:0 5px;margin-right:6px;font-size:11px;font-weight:600}
+#warnList .pwarn{color:var(--fg)}
 #msg{color:var(--fg)}
 #msg.err{color:var(--high);font-weight:600}
-@media print{#filters,#selbar,#liveBox,#outPanel,.pager,.xbtn,td.selc,th.selc{display:none!important}body{padding-bottom:0}.tablewrap{overflow:visible;border:0}table.grid{min-width:0}a{color:inherit;text-decoration:none}}
+@media (forced-colors:active){
+  .chip{border-color:ButtonText}
+  .chip[aria-pressed=true]{forced-color-adjust:none;background:Highlight;color:HighlightText;border:2px solid Highlight}
+  table.grid tr.selected>td{border-top:2px solid Highlight;border-bottom:2px solid Highlight}
+  table.grid tr.selected>td.selc{border-left:4px solid Highlight}
+  .pill{border:1px solid CanvasText}
+  .risk-high{border:3px double CanvasText}
+  .risk-elevated{border:2px dashed CanvasText}
+  .risk-moderate{border:1px dotted CanvasText}
+  .pwarn .wtag,.badge{border-color:CanvasText}
+}
+@media print{#filters,#selbar,#liveBox,#outPanel,.pager,.xbtn,td.selc,th.selc{display:none!important}body{padding-bottom:0!important}.tablewrap{overflow:visible;max-height:none;border:0}table.grid{min-width:0}a{color:inherit;text-decoration:none}}
 </style>
 </head>
 <body>
@@ -106,7 +124,7 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
   <p class="bill" id="billLine"></p>
 </header>
 <main>
-  <div class="banner" id="emptyBanner" hidden>스냅샷 데이터를 찾지 못했습니다. 이 파일과 같은 폴더에 <code>snapshot.js</code>를 두고 다시 여세요. 아래 「라이브 검색」은 그대로 쓸 수 있습니다(기준 계정 목록이 없으면 결과가 모두 미분류로 보입니다).</div>
+  <div class="banner" id="emptyBanner" hidden>스냅샷 데이터를 찾지 못했습니다. 스냅샷이 들어 있는 <code>dist/hf-atrisk.html</code> 을 여세요. 아래 「라이브 검색」은 이 파일에서도 그대로 쓸 수 있습니다(기준 계정 목록이 없으면 결과가 모두 미분류로 보입니다).</div>
 
   <details class="box" id="howto" open>
     <summary>이 목록 읽는 법</summary>
@@ -116,6 +134,7 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
       <p>그래도 사라질 수 있는 까닭: 업로더는 개인이면 정부 신분증, 조직이면 법인 서류와 실소유자 신원을 내야 합니다. 플랫폼은 신고를 받거나 모델 카드에 대상임이 드러나면 10영업일 안에 등록제로 돌리거나 내려야 면책됩니다.</p>
       <p>여기 붙은 신호는 예측이 아닙니다. 어떤 규칙에 걸렸는지 보여 주는 근거 표시입니다. 등급: 높음 = 원 배포처가 아닌 저장소 + 개인 계정 + (안전장치 제거 또는 보안 키워드) / 주의 = 원 배포처가 아닌 저장소 + 개인 계정, 또는 안전장치 제거·보안 키워드 / 보통 = 그 밖. 원 배포처를 보통에 둔 것은 대체 경로(ModelScope 등)가 있는 경우가 많아서이고, 개인이 올린 파생본은 그 계정이 지우면 다른 곳에 없을 수 있습니다.</p>
       <p>백업은 공식 hf CLI로 각자 받는 방식입니다. 모델마다 라이선스가 그대로 적용되니 재배포 전에 라이선스를 확인하세요.</p>
+      <p id="installHelp">명령은 PowerShell · 명령 프롬프트 · bash에 그대로 붙여 넣을 수 있습니다. hf 명령이 없으면 <code>pip install -U huggingface_hub</code> 로 설치합니다(윈도우에서 pip가 없다고 나오면 <code>py -m pip install -U huggingface_hub</code>). 설치 뒤 <code>hf version</code> 으로 확인하세요.</p>
       <details id="seedBox">
         <summary>기준 계정 <span id="seedCount"></span></summary>
         <p class="small">공개된 본사 소재지를 기준으로 고른 목록이며 법적 판정이 아닙니다.</p>
@@ -195,7 +214,8 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
   <div class="row1">
     <b id="selCount">선택 0개</b>
     <span id="selSize"></span>
-    <label>받을 폴더 <input type="text" id="dest" spellcheck="false" autocomplete="off"></label>
+    <span class="destbox"><label>받을 폴더 <input type="text" id="dest" spellcheck="false" autocomplete="off" placeholder="예: D:/hf-backup"></label><span id="destNorm" hidden></span></span>
+    <label title="스크립트 저장 형식입니다. 명령 복사는 셸과 상관없이 같은 내용입니다. 명령 프롬프트(cmd)에서는 명령 복사를 쓰세요.">셸 <select id="shellSel"><option value="powershell">PowerShell (윈도우)</option><option value="bash">bash (리눅스 · macOS · WSL)</option></select></label>
     <button type="button" class="btn" id="bCopy">명령 복사</button>
     <button type="button" class="btn" id="bSh">backup.sh 저장</button>
     <button type="button" class="btn" id="bManifest">manifest.json 저장</button>
@@ -210,6 +230,7 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
     <span id="destWarn" class="warn"></span>
     <span id="rateInfo"></span>
   </div>
+  <div class="row3" id="planWarn"></div>
 </div>
 
 <script src="snapshot.js"></script>
@@ -405,26 +426,93 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
     return !p.split('/').includes('..');
   }
 
+  // ---------------------------------------------------------------- Windows name rules
+
+  const WIN_RESERVED_RE = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
+  const WIN_BAD_CHARS_RE = /[<>:"|?*\u0000-\u001f]/;
+
   /**
-   * Reason the destination folder cannot be used, or null. On top of the file-path rules it accepts a leading
-   * "/", "./", "../" (repeated) or a drive prefix such as "D:/".
+   * Reason one path segment cannot be a file or folder name on Windows, or null. Shared by the destination check
+   * and the file-name warning. The caller decides what "." and ".." mean.
    */
-  function destIssue(dest) {
-    if (typeof dest !== 'string' || !dest) return '받을 폴더를 적으세요';
-    if (dest.includes('\\')) return '윈도우에서도 /를 쓰세요(예: D:/hf-backup)';
-    if (dest.startsWith('~')) return '따옴표 안에서는 ~가 펴지지 않습니다 — 절대 경로나 ./ 경로를 쓰세요';
-    let rest = dest;
-    const drive = /^[A-Za-z]:\//.exec(rest);
-    if (drive) rest = rest.slice(drive[0].length);
-    else if (rest.startsWith('/')) rest = rest.slice(1);
-    for (;;) {
-      if (rest.startsWith('./')) rest = rest.slice(2);
-      else if (rest.startsWith('../')) rest = rest.slice(3);
-      else break;
-    }
-    if (rest === '' || rest === '.' || rest === '..') return null;
-    if (!isSafeFilePath(rest)) return '받을 폴더에는 글자·숫자와 . _ - + = @ , / 공백 ( )만 쓸 수 있고, 중간에 .. 은 쓸 수 없습니다';
+  function winSegmentIssue(seg) {
+    if (typeof seg !== 'string' || !seg) return null;
+    if (WIN_BAD_CHARS_RE.test(seg)) return '윈도우가 허용하지 않는 문자(< > : " | ? * 또는 제어 문자)가 있습니다';
+    if (/[. ]$/.test(seg)) return '이름이 . 이나 공백으로 끝납니다(윈도우는 끝의 . 과 공백을 지웁니다): ' + seg;
+    if (WIN_RESERVED_RE.test(seg)) return 'CON · NUL · COM1 같은 윈도우 예약 이름은 쓸 수 없습니다: ' + seg;
     return null;
+  }
+
+  /** Reason a repo file path cannot be saved on Windows, or null. */
+  function winPathIssue(p) {
+    if (typeof p !== 'string' || !p) return null;
+    for (const seg of p.split('/')) {
+      const w = winSegmentIssue(seg);
+      if (w) return w;
+    }
+    return null;
+  }
+
+  // ---------------------------------------------------------------- destination folder
+
+  const REL_DEST_WARNING = '상대 경로는 명령을 실행하는 터미널의 현재 폴더 기준입니다. 관리자 PowerShell은 C:/Windows/System32에서 시작합니다. 예: D:/hf-backup';
+  const DEST_EMPTY = '받을 폴더를 적으세요';
+  const DEST_TILDE = '따옴표 안에서는 ~가 펴지지 않습니다 — 절대 경로나 ./ 경로를 쓰세요';
+  const DEST_CHARS = '받을 폴더에는 글자·숫자와 . _ - + = @ , / 공백 ( )만 쓸 수 있고, 중간에 .. 은 쓸 수 없습니다';
+  const DEST_DOTS = '절대 경로에는 . 이나 .. 조각을 쓸 수 없습니다';
+  const DEST_UNC = 'UNC 경로는 //서버/공유폴더 꼴로 적으세요(예: //nas/share/hf)';
+
+  /**
+   * Parses the destination folder typed by the user. Backslashes become "/" (PowerShell, cmd, bash and hf all
+   * accept "/" on Windows, and "/" never acts as an escape character), trailing slashes are dropped except on a root.
+   * Returns { value, issue, kind, warnings }; kind is null only for an empty input.
+   */
+  function parseDest(input) {
+    const raw = typeof input === 'string' ? input.trim() : '';
+    if (!raw) return { value: '', issue: DEST_EMPTY, kind: null, warnings: [] };
+    const slashed = raw.replace(/\\/g, '/');
+    let kind = 'relative';
+    if (slashed.startsWith('//')) kind = 'unc';
+    else if (/^[A-Za-z]:(\/|$)/.test(slashed)) kind = 'drive';
+    else if (slashed.startsWith('/')) kind = 'absolute';
+    let value = slashed.replace(/\/+$/, '');
+    if (kind === 'absolute' && !value) value = '/';
+    if (kind === 'drive' && value.length === 2) value += '/';
+    const done = (issue) => ({ value, issue, kind, warnings: !issue && kind === 'relative' ? [REL_DEST_WARNING] : [] });
+
+    if (value.startsWith('~')) return done(DEST_TILDE);
+    let rest;
+    if (kind === 'unc') {
+      const parts = value.slice(2).split('/');
+      if (parts.length < 2 || !parts[0] || !parts[1]) return done(DEST_UNC);
+      rest = value.slice(2);
+    } else if (kind === 'drive') {
+      rest = value.slice(3);
+    } else if (kind === 'absolute') {
+      rest = value.slice(1);
+    } else {
+      // Leading "./" and "../" runs are allowed in relative paths only.
+      rest = value;
+      while (rest === '.' || rest === '..' || rest.startsWith('./') || rest.startsWith('../')) {
+        rest = rest.includes('/') ? rest.slice(rest.indexOf('/') + 1) : '';
+      }
+    }
+    if (!rest) return done(null);
+    if (!isSafeFilePath(rest)) return done(DEST_CHARS);
+    for (const seg of rest.split('/')) {
+      if (seg === '.') {
+        if (kind === 'relative') continue;
+        return done(DEST_DOTS);
+      }
+      const w = winSegmentIssue(seg);
+      if (w) return done(w);
+    }
+    return done(null);
+  }
+
+  /** Reason the destination folder cannot be used, or null. Thin wrapper kept for callers and tests. */
+  function destIssue(dest) {
+    return parseDest(dest).issue;
   }
 
   const SHA_RE = /^[0-9a-f]{7,64}$/i;
@@ -616,15 +704,17 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
   }
 
   // ---------------------------------------------------------------- command generation
+  //
+  // Each command is built once as an argument vector (exactly what hf must receive) and then rendered as text by a
+  // dialect. The one-line form (copy button, row preview, bash script) works unchanged in PowerShell 5.1/7, cmd and
+  // bash: the repo id stays bare, every option value goes inside double quotes, and the allow-lists keep $ ` \ " ! %
+  // out of those values.
 
-  /** Trims, applies the default and drops trailing slashes (but keeps "/" and "D:/" intact). */
+  /** Trims, applies the default and normalises like parseDest (backslashes to "/", no trailing slash except a root). */
   function normalizeDest(dest) {
     const d = typeof dest === 'string' ? dest.trim() : '';
     if (!d) return DEFAULT_DEST;
-    const s = d.replace(/\/+$/, '');
-    if (!s) return '/';
-    if (/^[A-Za-z]:$/.test(s)) return s + '/';
-    return s;
+    return parseDest(d).value;
   }
 
   const joinDest = (dest, id) => (dest.endsWith('/') ? dest + id : dest + '/' + id);
@@ -637,27 +727,64 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
     return null;
   }
 
-  /** Caller must have checked rowIssue() and destIssue(dest). Formats follow hf 1.4.1 as tested. */
-  function rowCommands(row, picks, dest) {
-    const target = joinDest(dest, row.id);
-    const rev = row.sha ? ' --revision ' + row.sha : '';
-    let download = 'hf download ' + row.id;
+  /** Arguments after the program name "hf". Formats follow hf 1.4.1 as tested. Caller must have checked rowIssue(). */
+  function rowArgv(row, picks, target) {
+    const rev = row.sha ? ['--revision', row.sha] : [];
+    const download = ['download', row.id];
     if (picks && picks.length) {
       const inc = [];
       for (const p of picks.concat(INCLUDE_EXTRAS)) if (!inc.includes(p)) inc.push(p);
-      download += inc.map((p) => ' --include "' + p + '"').join('');
+      for (const p of inc) download.push('--include', p);
     }
-    download += rev + ' --local-dir "' + target + '"';
-    const verify = 'hf cache verify ' + row.id + rev + ' --local-dir "' + target + '"';
-    // Shell tests run by backup.sh after a partial download: each picked file must exist.
-    const checks = (picks || []).map((p) => ({ path: p, test: '[ -f "' + target + '/' + p + '" ]' }));
-    return { download, verify, checks };
+    download.push(...rev, '--local-dir', target);
+    const verify = ['cache', 'verify', row.id, ...rev, '--local-dir', target];
+    return { download, verify };
+  }
+
+  const HF_WORDS = new Set(['download', 'cache', 'verify']);
+
+  /** Sub-commands and option names stay bare; the value after an option goes through d.value, anything else through d.id. */
+  function renderArgv(d, argv) {
+    const out = [];
+    let expectValue = false;
+    for (const a of argv) {
+      if (expectValue) {
+        out.push(d.value(a));
+        expectValue = false;
+      } else if (a.startsWith('--')) {
+        out.push(a);
+        expectValue = true;
+      } else {
+        out.push(HF_WORDS.has(a) ? a : d.id(a));
+      }
+    }
+    return out.join(' ');
+  }
+
+  // Only for allow-listed values (isSafeId / isSafeFilePath / parseDest / isSha): nothing inside needs escaping in
+  // bash, PowerShell or cmd double quotes. Quoting the sha also stops PowerShell from reading "1234567" as a number.
+  const dq = (v) => '"' + v + '"';
+  // PowerShell single-quoted literal: no expansion at all; every quote character it recognises (' and U+2018..U+201B)
+  // is doubled, on top of the allow-lists that already refuse them.
+  const psq = (v) => "'" + String(v).replace(/['\u2018-\u201b]/g, (q) => q + q) + "'";
+
+  const LINE = { id: (s) => s, value: dq };
+  const lineOf = (argv) => 'hf ' + renderArgv(LINE, argv);
+
+  /** Caller must have checked rowIssue() and destIssue(dest). Kept for callers of the older API; checks are bash tests. */
+  function rowCommands(row, picks, dest) {
+    const target = joinDest(dest, row.id);
+    const argv = rowArgv(row, picks, target);
+    const checks = (picks || []).map((p) => ({ path: p, test: '[ -f ' + dq(target + '/' + p) + ' ]' }));
+    return { download: lineOf(argv.download), verify: lineOf(argv.verify), checks };
   }
 
   /** Splits the selection into exportable items and skipped rows. Skipped rows are left out of every export. */
   function planExport(rows, picksOf, destInput) {
-    const dest = normalizeDest(destInput);
-    const destReason = destIssue(dest);
+    const blank = typeof destInput !== 'string' || !destInput.trim();
+    const pd = parseDest(blank ? DEFAULT_DEST : destInput);
+    const dest = pd.value;
+    const destReason = pd.issue;
     const destOk = !destReason;
     const items = [];
     const skipped = [];
@@ -680,9 +807,14 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
         skipped.push({ id: row.id, reason: issue });
         continue;
       }
-      items.push({ row, picks, files, sizeBytes: itemSize(row, picks), cmds: rowCommands(row, picks, dest) });
+      const target = joinDest(dest, row.id);
+      const argv = rowArgv(row, picks, target);
+      items.push({
+        row, picks, files, sizeBytes: itemSize(row, picks), target, pickedPaths: picks.slice(), argv,
+        cmds: { download: lineOf(argv.download), verify: lineOf(argv.verify) },
+      });
     }
-    return { dest, destOk, destReason, items, skipped };
+    return { dest, destOk, destReason, destKind: pd.kind, items, skipped };
   }
 
   /**
@@ -701,65 +833,210 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
     return lines.length ? lines.join('\n') + '\n' : '';
   }
 
+  // ---------------------------------------------------------------- backup scripts
+
   // Values from the snapshot end up in script comments; anything that is not a plain timestamp is dropped.
   const safeStamp = (s) => (typeof s === 'string' && /^[0-9A-Za-z:.+-]{1,40}$/.test(s) ? s : 'unknown');
   const sizeSummary = (plan) => {
     const t = sumSizes(plan.items.map((it) => it.sizeBytes));
     return fmtBytes(t.bytes) + (t.unknown ? ' + ' + t.unknown + ' of unknown size' : '');
   };
+  const indent = (lines) => lines.map((l) => '  ' + l);
+  const PIP_HINT = 'pip install -U huggingface_hub';
+  const WIN_INSTALL_HINT = 'powershell -ExecutionPolicy ByPass -c "irm https://hf.co/cli/install.ps1 | iex"';
+  const NOT_FOUND_TEXT = 'hf CLI not found. Install it, then run this script again:';
+
+  /**
+   * Shell dialects. Everything that differs between bash and PowerShell lives here (quoting, file test, failure
+   * record, preamble); scriptText() is the shared skeleton. Every string placed in a script is allow-listed before.
+   */
+  const DIALECTS = {
+    bash: {
+      shell: 'bash', filename: 'backup.sh', bom: false, eol: '\n', mime: 'text/x-shellscript', runHint: 'bash backup.sh',
+      first: ['#!/usr/bin/env bash'],
+      notes: [],
+      comment: (t) => '# ' + t,
+      setup: ['set -u'],
+      requireHf: [
+        'if ! command -v hf >/dev/null 2>&1; then',
+        '  echo ' + dq(NOT_FOUND_TEXT) + ' >&2',
+        '  echo ' + dq('  ' + PIP_HINT) + ' >&2',
+        '  exit 1',
+        'fi',
+      ],
+      failInit: 'failed=()',
+      say: (t) => 'echo ' + dq(t),
+      fail: (id, why) => 'failed+=(' + dq(id + ' (' + why + ')') + ')',
+      ifRun: (argv, ok, bad) => ['if ' + lineOf(argv) + '; then'].concat(indent(ok), ['else'], indent(bad), ['fi']),
+      runOrFail: (argv, failLine) => [lineOf(argv) + ' || ' + failLine],
+      missingInit: 'missing=0',
+      checkFile: (full, rel) => '[ -f ' + dq(full) + ' ] || { echo ' + dq('missing file: ' + rel) + ' >&2; missing=1; }',
+      ifNoneMissing: (ok, bad) => ['if [ "$missing" -eq 0 ]; then'].concat(indent(ok), ['else'], indent(bad), ['fi']),
+      summary: (n) => [
+        'echo',
+        'if [ "${#failed[@]}" -eq 0 ]; then',
+        '  echo ' + dq('All ' + n + ' item(s) done.'),
+        'else',
+        '  echo "Failed: ${#failed[@]} of ' + n + '"',
+        '  printf \'  %s\\n\' "${failed[@]}"',
+        '  exit 1',
+        'fi',
+      ],
+    },
+    // Windows PowerShell 5.1 and PowerShell 7 syntax only. Messages go through Write-Host so they also show in hosts
+    // without a console stream (ISE) and in a window opened from Explorer.
+    powershell: {
+      shell: 'powershell', filename: 'backup.ps1', bom: true, eol: '\r\n', mime: 'text/plain',
+      runHint: 'powershell -ExecutionPolicy Bypass -File .\\backup.ps1',
+      first: ['param([switch]$NoPause)'],
+      notes: ['Add -NoPause to skip the final "Press Enter" prompt.', 'In Command Prompt (cmd), use the copied commands instead of this script.'],
+      comment: (t) => '# ' + t,
+      setup: [
+        "$ErrorActionPreference = 'Continue'",
+        '',
+        'function Wait-BeforeExit {',
+        '  # Keeps a window opened from Explorer ("Run with PowerShell") open until the summary has been read.',
+        '  if ($NoPause) { return }',
+        '  try {',
+        '    if ((-not [Environment]::UserInteractive) -or [Console]::IsInputRedirected) { return }',
+        "    [void](Read-Host 'Press Enter to close')",
+        '  } catch {',
+        '    # Non-interactive hosts refuse Read-Host; the exit code must not change because of that.',
+        '  }',
+        '}',
+      ],
+      requireHf: [
+        'if (-not (Get-Command hf -ErrorAction SilentlyContinue)) {',
+        '  Write-Host ' + psq(NOT_FOUND_TEXT),
+        '  Write-Host ' + psq('  ' + PIP_HINT),
+        '  Write-Host ' + psq('  ' + WIN_INSTALL_HINT),
+        '  Wait-BeforeExit',
+        '  exit 1',
+        '}',
+      ],
+      failInit: '$failed = @()',
+      say: (t) => 'Write-Host ' + psq(t),
+      fail: (id, why) => '$failed += ' + psq(id + ' (' + why + ')'),
+      ifRun: (argv, ok, bad) => ['& hf ' + renderArgv(PS_ARGS, argv), 'if ($LASTEXITCODE -ne 0) {'].concat(indent(bad), ['} else {'], indent(ok), ['}']),
+      runOrFail: (argv, failLine) => ['& hf ' + renderArgv(PS_ARGS, argv), 'if ($LASTEXITCODE -ne 0) { ' + failLine + ' }'],
+      missingInit: '$missing = $false',
+      checkFile: (full, rel) => 'if (-not (Test-Path -LiteralPath ' + psq(full) + ' -PathType Leaf)) { Write-Host ' + psq('missing file: ' + rel) + '; $missing = $true }',
+      ifNoneMissing: (ok, bad) => ['if (-not $missing) {'].concat(indent(ok), ['} else {'], indent(bad), ['}']),
+      summary: (n) => [
+        "Write-Host ''",
+        'if ($failed.Count -eq 0) {',
+        '  Write-Host ' + psq('All ' + n + ' item(s) done.'),
+        '  $exitCode = 0',
+        '} else {',
+        "  Write-Host ('Failed: ' + $failed.Count + ' of " + n + "')",
+        "  foreach ($f in $failed) { Write-Host ('  ' + $f) }",
+        '  $exitCode = 1',
+        '}',
+        'Wait-BeforeExit',
+        'exit $exitCode',
+      ],
+    },
+  };
+  const PS_ARGS = { id: psq, value: psq };
+
+  /** download -> (picked files exist) -> cache verify; one failed item never stops the next one. */
+  function itemLines(d, it) {
+    const id = it.row.id;
+    const verify = d.runOrFail(it.argv.verify, d.fail(id, 'verify'));
+    let ok = verify;
+    if (it.pickedPaths.length) {
+      ok = [d.missingInit]
+        .concat(it.pickedPaths.map((p) => d.checkFile(it.target + '/' + p, p)))
+        .concat(d.ifNoneMissing(verify, [d.fail(id, 'missing file')]));
+    }
+    return d.ifRun(it.argv.download, ok, [d.fail(id, 'download')]);
+  }
+
+  function scriptText(d, plan, meta) {
+    const n = plan.items.length;
+    const notes = [
+      'HF backup script generated by "HF Backup Radar" (index.html)',
+      'Generated at: ' + safeStamp(meta && (meta.createdAt || meta.generatedAt)),
+      'Snapshot generated at: ' + safeStamp(meta && meta.snapshotGeneratedAt),
+      'Items: ' + n + ' | Total size: ' + sizeSummary(plan),
+      'Every model keeps its own license. Check it before redistributing.',
+      'Failed downloads do not stop the script; failed ids are listed at the end.',
+      'Run: ' + d.runHint,
+    ].concat(d.notes);
+    const L = d.first.concat(notes.map(d.comment), d.setup, [''], d.requireHf, [''], [d.failInit]);
+    plan.items.forEach((it, i) => {
+      L.push('', d.say('[' + (i + 1) + '/' + n + '] ' + it.row.id));
+      L.push(...itemLines(d, it));
+    });
+    L.push('', ...d.summary(n), '');
+    return L.join(d.eol);
+  }
+
+  /** { shell, filename, text, bom, eol, mime, runHint }. The BOM is not in `text`; the saver adds it when `bom` is true. */
+  function scriptFor(shell, plan, meta) {
+    if (!hasOwn(DIALECTS, shell)) throw new RangeError('unknown shell: ' + String(shell));
+    const d = DIALECTS[shell];
+    return { shell: d.shell, filename: d.filename, text: scriptText(d, plan, meta), bom: d.bom, eol: d.eol, mime: d.mime, runHint: d.runHint };
+  }
 
   function backupScript(plan, meta) {
-    const n = plan.items.length;
-    const L = [
-      '#!/usr/bin/env bash',
-      '# HF backup script generated by "HF Backup Radar" (index.html)',
-      '# Generated at: ' + safeStamp(meta && meta.createdAt),
-      '# Snapshot generated at: ' + safeStamp(meta && meta.snapshotGeneratedAt),
-      '# Items: ' + n + ' | Total size: ' + sizeSummary(plan),
-      '# Every model keeps its own license. Check it before redistributing.',
-      '# Failed downloads do not stop the script; failed ids are listed at the end.',
-      'set -u',
-      '',
-      'if ! command -v hf >/dev/null 2>&1; then',
-      '  echo "hf CLI not found. Install the official Hugging Face CLI first (pip install -U huggingface_hub)." >&2',
-      '  exit 1',
-      'fi',
-      '',
-      'failed=()',
-    ];
-    plan.items.forEach((it, i) => {
-      const id = it.row.id; // validated by isSafeId: safe inside double quotes
-      L.push('', 'echo "[' + (i + 1) + '/' + n + '] ' + id + '"');
-      L.push('if ' + it.cmds.download + '; then');
-      if (it.cmds.checks.length) {
-        // Paths are allow-listed by isSafeFilePath, so they are safe inside double quotes.
-        L.push('  missing=0');
-        for (const c of it.cmds.checks) L.push('  ' + c.test + ' || { echo "missing file: ' + c.path + '" >&2; missing=1; }');
-        L.push('  if [ "$missing" -eq 0 ]; then');
-        L.push('    ' + it.cmds.verify + ' || failed+=("' + id + ' (verify)")');
-        L.push('  else');
-        L.push('    failed+=("' + id + ' (missing file)")');
-        L.push('  fi');
-      } else {
-        L.push('  ' + it.cmds.verify + ' || failed+=("' + id + ' (verify)")');
+    return scriptFor('bash', plan, meta).text;
+  }
+
+  // ---------------------------------------------------------------- export warnings
+
+  const FAT32_MAX_FILE = 4294967295;
+  const WARNING_TEXT = {
+    fat32: 'FAT32로 포맷된 드라이브에는 4 GB를 넘는 파일을 쓸 수 없습니다. NTFS나 exFAT 드라이브를 쓰세요.',
+    longpath: '전체 경로가 260자에 가깝거나 넘습니다. hf는 받을 수 있지만 탐색기나 다른 프로그램이 파일을 못 열 수 있습니다. 받을 폴더를 짧게 하세요(예: D:/hf).',
+    winname: '윈도우에서 저장할 수 없는 파일 이름이 들어 있습니다. 그 파일은 받지 못합니다.',
+    'relative-dest': REL_DEST_WARNING,
+    'many-items': '항목이 많으면 붙여 넣기보다 스크립트 저장을 쓰세요. 실패한 항목을 끝에 모아 보여 줍니다.',
+  };
+  // Characters hf adds under the target for a file's metadata: "/.cache/huggingface/download/" + path + ".metadata".
+  const METADATA_EXTRA = 38;
+  const LONG_PATH_LIMIT = 240;
+  const MANY_ITEMS = 20;
+
+  /** Known files an item will write: the picked files plus the always-included extras, or every listed file. */
+  function itemScopeFiles(it) {
+    const files = it.row && Array.isArray(it.row.files) ? it.row.files : [];
+    if (!it.pickedPaths || !it.pickedPaths.length) return files;
+    const picked = new Set(it.pickedPaths);
+    const extra = (p) => p === 'README.md' || p.startsWith('LICENSE') || p.endsWith('.json');
+    return files.filter((f) => picked.has(f.path) || extra(f.path));
+  }
+
+  /** Pure: [{ code, message, ids }] for a plan. env = { shell: 'powershell' | 'bash' }. Plan-wide warnings have ids []. */
+  function planWarnings(plan, env) {
+    const ps = !!env && env.shell === 'powershell';
+    const items = plan && Array.isArray(plan.items) ? plan.items : [];
+    const hit = { fat32: [], longpath: [], winname: [] };
+    for (const it of items) {
+      const id = it.row.id;
+      const files = itemScopeFiles(it);
+      const unknownList = !it.pickedPaths.length && !it.row.files.length;
+      if (files.some((f) => isNum(f.size) && f.size > FAT32_MAX_FILE) || (unknownList && isNum(it.row.sizeBytes) && it.row.sizeBytes > FAT32_MAX_FILE)) {
+        hit.fat32.push(id);
       }
-      L.push('else');
-      L.push('  failed+=("' + id + ' (download)")');
-      L.push('fi');
-    });
-    L.push(
-      '',
-      'echo',
-      'if [ "${#failed[@]}" -eq 0 ]; then',
-      '  echo "All ' + n + ' item(s) done."',
-      'else',
-      '  echo "Failed (${#failed[@]}):"',
-      '  printf \'  %s\\n\' "${failed[@]}"',
-      '  exit 1',
-      'fi',
-      ''
-    );
-    return L.join('\n');
+      if (!ps) continue;
+      const longest = files.reduce((m, f) => Math.max(m, f.path.length), 0);
+      if (it.target.length + 1 + longest + METADATA_EXTRA > LONG_PATH_LIMIT) hit.longpath.push(id);
+      if (files.some((f) => winPathIssue(f.path))) hit.winname.push(id);
+    }
+    const out = [];
+    for (const code of ['fat32', 'longpath', 'winname']) {
+      if (hit[code].length) out.push({ code, message: WARNING_TEXT[code], ids: hit[code] });
+    }
+    if (plan && plan.destOk && parseDest(plan.dest).kind === 'relative') out.push({ code: 'relative-dest', message: WARNING_TEXT['relative-dest'], ids: [] });
+    if (items.length > MANY_ITEMS) out.push({ code: 'many-items', message: WARNING_TEXT['many-items'], ids: [] });
+    return out;
+  }
+
+  /** 'powershell' when the platform text mentions Windows ("Win32", "Windows", ...), else 'bash'. */
+  function detectShell(platformText) {
+    // "Darwin" contains "win", so match Windows tokens only.
+    return /windows|win32|win64|wow64|^win/i.test(typeof platformText === 'string' ? platformText : '') ? 'powershell' : 'bash';
   }
 
   function buildManifest(plan, meta) {
@@ -1074,10 +1351,11 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
     label, signalInfo, riskOf, normalizeRow, normalizeFile,
     fmtParams, fmtBytes, fmtCount, fmtDate, fmtStamp,
     isSafeId, isSafeFilePath, destIssue, isSha, isHttpsUrl,
+    winSegmentIssue, winPathIssue, parseDest, REL_DEST_WARNING, WARNING_TEXT,
     repoUrl, apiModelUrl, filesUrl, resolveUrl, buildSearchUrl,
     emptyFilter, matchesFilter, filterRows, facetCounts, sortRows, paginate,
-    pickedFiles, restorePicks, itemSize, sumSizes, normalizeDest, rowIssue, rowCommands, planExport, statusBatch,
-    commandsText, backupScript, buildManifest, markdownList,
+    pickedFiles, restorePicks, itemSize, sumSizes, normalizeDest, rowIssue, rowArgv, rowCommands, planExport, statusBatch,
+    commandsText, scriptFor, backupScript, planWarnings, detectShell, buildManifest, markdownList,
     liveContext, classifyLive, parseSiblings, classifyStatus, parseRateLimit, createLiveClient, LiveStop,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -1088,6 +1366,7 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
   const C = window.HFCore;
   const $ = (id) => document.getElementById(id);
   const LS_KEY = 'hf-atrisk:selection:v1';
+  const LS_SHELL = 'hf-atrisk:shell:v1';
 
   const S = {
     snap: null,
@@ -1097,6 +1376,7 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
     sel: new Set(),
     picks: new Map(),
     dest: C.DEFAULT_DEST,
+    shell: 'bash', // export dialect for backup scripts and Windows-only warnings
     expanded: new Set(),
     status: new Map(),
     filter: C.emptyFilter(),
@@ -1146,7 +1426,7 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
       const o = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
       if (!o || typeof o !== 'object') return;
       if (Array.isArray(o.sel)) for (const id of o.sel) if (typeof id === 'string') S.sel.add(id);
-      // Validated against the loaded rows in restoreStoredPicks(), after the snapshot is read.
+      // Validated against the loaded rows in restoreStored(), after the snapshot is read.
       if (o.picks && typeof o.picks === 'object') S.storedPicks = o.picks;
       if (typeof o.dest === 'string') S.dest = o.dest;
     } catch (e) {
@@ -1154,15 +1434,40 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
     }
   }
 
-  function restoreStoredPicks() {
-    if (!S.snap) return; // no rows to validate against: keep the stored picks untouched (see saveStore)
+  /**
+   * Copies opened from file:// share one localStorage, so the stored selection may name rows this copy does not have.
+   * Without a snapshot there is nothing to validate against and the stored state is left untouched (see saveStore).
+   */
+  function restoreStored() {
+    if (!S.snap) return;
+    let selDropped = 0;
+    for (const id of [...S.sel]) {
+      if (!S.byId.has(id)) {
+        S.sel.delete(id);
+        selDropped += 1;
+      }
+    }
     const r = C.restorePicks(S.storedPicks, S.rows);
     S.picks = r.picks;
     S.storedPicks = null;
-    if (r.dropped) {
-      setMsg('저장된 파일 고르기 ' + r.dropped + '건을 버렸습니다(커밋이 바뀌었거나 지금 파일 목록에 없음).', true);
-      saveStore();
+    const parts = [];
+    if (S.sel.size) parts.push('이전에 고른 ' + S.sel.size.toLocaleString('ko-KR') + '개를 불러왔습니다.');
+    if (selDropped) parts.push('지금 목록에 없는 ' + selDropped + '개는 뺐습니다.');
+    if (r.dropped) parts.push('저장된 파일 고르기 ' + r.dropped + '건을 버렸습니다(커밋이 바뀌었거나 지금 파일 목록에 없음).');
+    if (parts.length) setMsg(parts.join(' '), r.dropped > 0);
+    if (selDropped || r.dropped) saveStore();
+  }
+
+  function loadShell() {
+    let stored = null;
+    try {
+      stored = localStorage.getItem(LS_SHELL);
+    } catch (e) {
+      console.warn('shell choice not restored', e);
     }
+    const nav = typeof navigator !== 'undefined' ? navigator : {};
+    const platform = (nav.userAgentData && nav.userAgentData.platform) || nav.platform || nav.userAgent || '';
+    S.shell = stored === 'powershell' || stored === 'bash' ? stored : C.detectShell(platform);
   }
 
   function saveStore() {
@@ -1333,16 +1638,17 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
     return tr;
   }
 
-  function detailRow(row) {
-    const td = el('td', { colspan: '11', class: 'detail' });
+  function lineageBlock(row) {
     const chain = el('div', { class: 'chain' }, el('b', null, '계보 '));
     [row.id].concat(row.lineage).forEach((id, i) => {
       if (i) chain.append(' \u2190 ');
       chain.append(extLink(C.repoUrl(id), id));
     });
     if (!row.lineage.length) chain.append(el('span', { class: 'small' }, row.tier === 'name-match' || !row.tier ? ' (계보 메타데이터 없음)' : ' (부모 없음 · 이 저장소가 원본)'));
-    td.append(chain);
+    return chain;
+  }
 
+  function factsBlock(row) {
     const facts = el('div', { class: 'facts small' },
       el('span', null, '게이트: ' + (row.gated ? '있음 (' + row.gated + ')' : '없음')),
       el('span', null, '커밋: ', el('code', null, row.sha || C.DASH)),
@@ -1353,42 +1659,56 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
     if (row.modelscope) {
       facts.append(el('span', null, 'ModelScope: ', C.isHttpsUrl(row.modelscope) ? extLink(row.modelscope, row.modelscope) : row.modelscope));
     }
-    td.append(facts);
+    return facts;
+  }
 
+  function filesBlock(row) {
+    const box = document.createDocumentFragment();
     const rev = (row.filesLive ? row.filesSha : row.sha) || 'main';
     const picks = new Set(picksOf(row.id));
-    const fileHead = el('div', null, el('b', null, '파일 '),
+    const onWindows = S.shell === 'powershell';
+    box.append(el('div', null, el('b', null, '파일 '),
       row.filesLive ? el('span', { class: 'small' }, '현재 커밋 ' + (row.filesSha || C.DASH) + ' 기준 전체 목록') : null,
       row.filesTruncated ? el('span', { class: 'small' }, '스냅샷에는 가중치 파일 일부만 담겨 있습니다.') : null,
       ' ',
       (!row.files.length || row.filesTruncated)
         ? el('button', { type: 'button', class: 'btn', dataset: { act: 'files' }, disabled: !C.isSafeId(row.id) }, '파일 목록 불러오기')
-        : null);
-    td.append(fileHead);
+        : null));
     if (row.filesLive && row.sha && row.filesSha && row.filesSha !== row.sha) {
-      td.append(el('div', { class: 'warn small' }, '불러온 목록의 커밋이 스냅샷 커밋과 다릅니다. 명령은 스냅샷 커밋을 고정하므로 새로 생긴 파일은 받히지 않을 수 있습니다.'));
+      box.append(el('div', { class: 'warn small' }, '불러온 목록의 커밋이 스냅샷 커밋과 다릅니다. 명령은 스냅샷 커밋을 고정하므로 새로 생긴 파일은 받히지 않을 수 있습니다.'));
     }
-    if (row.files.length) {
-      const tb = el('tbody');
-      for (const f of row.files) {
-        const okPath = C.isSafeFilePath(f.path);
-        tb.append(el('tr', null,
-          el('td', null, el('input', { type: 'checkbox', checked: okPath && picks.has(f.path), disabled: !okPath, 'aria-label': '이 파일만 받기', dataset: { act: 'pick', path: f.path } })),
-          el('td', { class: 'path mono' }, f.path, okPath ? null : el('div', { class: 'warn' }, '명령에 넣을 수 없는 이름 — 직접 받기 링크를 쓰세요')),
-          el('td', { class: 'num' }, C.fmtBytes(f.size)),
-          el('td', { class: 'mono' }, f.sha256 ? f.sha256.slice(0, 12) : C.DASH),
-          el('td', null, extLink(C.resolveUrl(row.id, rev, f.path), '받기'))));
-      }
-      td.append(el('table', { class: 'files' },
-        el('thead', null, el('tr', null, el('th', null, '고르기'), el('th', null, '경로'), el('th', null, '크기'), el('th', null, 'sha256'), el('th', null, '직접 받기'))),
-        tb));
-      td.append(el('div', { class: 'small' }, '파일을 고르면 그 파일과 README.md · LICENSE* · *.json만 받습니다. 아무것도 고르지 않으면 저장소 전체를 받습니다.'));
+    if (!row.files.length) return box;
+    const tb = el('tbody');
+    for (const f of row.files) {
+      const okPath = C.isSafeFilePath(f.path);
+      const winIssue = onWindows ? C.winPathIssue(f.path) : null;
+      tb.append(el('tr', null,
+        el('td', null, el('input', { type: 'checkbox', checked: okPath && picks.has(f.path), disabled: !okPath, 'aria-label': '이 파일만 받기', dataset: { act: 'pick', path: f.path } })),
+        el('td', { class: 'path mono' }, f.path,
+          winIssue ? [' ', el('span', { class: 'badge unsafe', title: winIssue }, '윈도우 저장 불가')] : null,
+          okPath ? null : el('div', { class: 'warn' }, '명령에 넣을 수 없는 이름 — 직접 받기 링크를 쓰세요')),
+        el('td', { class: 'num' }, C.fmtBytes(f.size)),
+        el('td', { class: 'mono' }, f.sha256 ? f.sha256.slice(0, 12) : C.DASH),
+        el('td', null, extLink(C.resolveUrl(row.id, rev, f.path), '받기'))));
     }
+    box.append(el('table', { class: 'files' },
+      el('thead', null, el('tr', null, el('th', null, '고르기'), el('th', null, '경로'), el('th', null, '크기'), el('th', null, 'sha256'), el('th', null, '직접 받기'))),
+      tb));
+    box.append(el('div', { class: 'small' }, '파일을 고르면 그 파일과 README.md · LICENSE* · *.json만 받습니다. 아무것도 고르지 않으면 저장소 전체를 받습니다.'));
+    return box;
+  }
 
+  function commandBlock(row) {
+    const box = document.createDocumentFragment();
     const plan = C.planExport([row], picksOf, S.dest);
-    td.append(el('div', null, el('b', null, '이 행의 명령')));
-    if (plan.items.length) td.append(el('pre', { class: 'cmd' }, plan.items[0].cmds.download + '\n' + plan.items[0].cmds.verify));
-    else td.append(el('div', { class: 'warn' }, '명령을 만들지 않습니다: ' + plan.skipped[0].reason));
+    box.append(el('div', null, el('b', null, '이 행의 명령')));
+    if (plan.items.length) box.append(el('pre', { class: 'cmd' }, plan.items[0].cmds.download + '\n' + plan.items[0].cmds.verify));
+    else box.append(el('div', { class: 'warn' }, '명령을 만들지 않습니다: ' + plan.skipped[0].reason));
+    return box;
+  }
+
+  function detailRow(row) {
+    const td = el('td', { colspan: '11', class: 'detail' }, lineageBlock(row), factsBlock(row), filesBlock(row), commandBlock(row));
     return el('tr', { class: 'detailrow', dataset: { id: row.id } }, td);
   }
 
@@ -1441,8 +1761,43 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
     const sizes = C.sumSizes(rows.map((r) => C.itemSize(r, picksOf(r.id))));
     $('selCount').textContent = '선택 ' + rows.length.toLocaleString('ko-KR') + '개';
     $('selSize').textContent = '합계 ' + C.fmtBytes(sizes.bytes) + (sizes.unknown ? ' (크기 미상 ' + sizes.unknown + '개)' : '');
-    const issue = C.destIssue(C.normalizeDest(S.dest));
-    $('destWarn').textContent = issue ? '받을 폴더를 쓸 수 없습니다: ' + issue : '';
+    const typed = typeof S.dest === 'string' ? S.dest : '';
+    const pd = C.parseDest(typed.trim() ? typed : C.DEFAULT_DEST);
+    $('destWarn').textContent = pd.issue ? '받을 폴더를 쓸 수 없습니다: ' + pd.issue : '';
+    const norm = $('destNorm');
+    norm.textContent = '';
+    norm.hidden = !!pd.issue || pd.value === typed;
+    if (!norm.hidden) norm.append('명령에는 ', el('code', null, pd.value), withRo(pd.value) + ' 들어갑니다');
+    // Selection-sized work only (planExport over the selected rows), so it stays cheap with thousands of rows.
+    renderWarnings($('planWarn'), rows.length ? C.planWarnings(C.planExport(rows, picksOf, S.dest), { shell: S.shell }) : []);
+  }
+
+  /**
+   * Korean particle "(으)로" after a value: exact for Hangul and digits; for Latin text a rough guess from the last
+   * letter as usually read (…backup, …llm, …main take 으로).
+   */
+  function withRo(text) {
+    const last = text ? text.slice(-1) : '';
+    const c = last.charCodeAt(0);
+    if (c >= 0xac00 && c <= 0xd7a3) {
+      const jong = (c - 0xac00) % 28;
+      return jong === 0 || jong === 8 ? '로' : '으로';
+    }
+    if (/[0368]/.test(last)) return /[036]/.test(last) ? '으로' : '로';
+    return /[bmnp]$|ng$/i.test(text) ? '으로' : '로';
+  }
+
+  function renderWarnings(box, warns) {
+    box.textContent = '';
+    for (const w of warns) {
+      const ids = w.ids.length ? ' (' + w.ids.slice(0, 3).join(', ') + (w.ids.length > 3 ? ' 외 ' + (w.ids.length - 3) + '개' : '') + ')' : '';
+      box.append(el('div', { class: 'pwarn', dataset: { code: w.code } }, el('span', { class: 'wtag' }, '경고'), w.message + ids));
+    }
+  }
+
+  function renderShell() {
+    $('shellSel').value = S.shell;
+    $('bSh').textContent = C.scriptFor(S.shell, { items: [] }, {}).filename + ' 저장';
   }
 
   function renderAll() {
@@ -1463,6 +1818,11 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
     $('outText').value = text;
     const w = $('warnList');
     w.textContent = '';
+    if (plan) {
+      const warnBox = el('div');
+      renderWarnings(warnBox, C.planWarnings(plan, { shell: S.shell }));
+      w.append(warnBox);
+    }
     if (plan && plan.skipped.length) {
       w.append('명령·내보내기에서 뺀 항목 ' + plan.skipped.length + '개:');
       const ul = el('ul');
@@ -1491,9 +1851,10 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
     }
   }
 
-  function saveFile(name, text, type) {
-    const url = URL.createObjectURL(new Blob([text], { type }));
-    const a = el('a', { download: name });
+  /** file = { filename, text, mime, bom }. Blob encodes strings as UTF-8, so "\uFEFF" becomes the UTF-8 BOM. */
+  function saveFile(file) {
+    const url = URL.createObjectURL(new Blob([file.bom ? '\uFEFF' + file.text : file.text], { type: file.mime }));
+    const a = el('a', { download: file.filename });
     a.href = url; // blob: URL created here, not from data
     document.body.append(a);
     a.click();
@@ -1528,40 +1889,48 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
 
   const skippedNote = (plan) => (plan.skipped.length ? ' (뺀 항목 ' + plan.skipped.length + '개 · 아래 목록)' : '');
 
-  async function onCopyCommands() {
-    const plan = preparePlan();
-    if (!plan) return;
-    const text = C.commandsText(plan);
-    showOutput('명령 (' + plan.items.length + '개 저장소)', text, plan);
-    const ok = await copyText(text);
-    setMsg((ok ? '명령을 복사했습니다' : '복사하지 못했습니다. 아래 상자에서 직접 복사하세요') + skippedNote(plan), !ok);
-  }
+  /**
+   * One row per export. make(plan) returns { title, text } plus `file` for downloads; exports without a file are
+   * copied to the clipboard. Every export shares preparePlan(), the output box and the skipped-items note.
+   */
+  const EXPORTS = {
+    commands: {
+      make: (plan) => ({ title: '명령 (' + plan.items.length + '개 저장소)', text: C.commandsText(plan) }),
+      done: () => '명령을 복사했습니다',
+    },
+    script: {
+      make: (plan) => {
+        const s = C.scriptFor(S.shell, plan, exportMeta());
+        return { title: s.filename + ' · 실행: ' + s.runHint, text: s.text, file: s };
+      },
+      done: (out) => '저장했습니다: ' + out.file.filename + ' · 실행: ' + out.file.runHint,
+    },
+    manifest: {
+      make: (plan) => {
+        const text = JSON.stringify(C.buildManifest(plan, exportMeta()), null, 2) + '\n';
+        return { title: 'manifest.json', text, file: { filename: 'manifest.json', text, mime: 'application/json', bom: false } };
+      },
+      done: () => '저장했습니다: manifest.json',
+    },
+    markdown: {
+      make: (plan) => ({ title: '마크다운 목록', text: C.markdownList(plan) }),
+      done: () => '마크다운 목록을 복사했습니다',
+    },
+  };
 
-  function onSaveScript() {
+  async function runExport(kind) {
+    const spec = EXPORTS[kind];
     const plan = preparePlan();
     if (!plan) return;
-    const text = C.backupScript(plan, exportMeta());
-    showOutput('backup.sh', text, plan);
-    saveFile('backup.sh', text, 'text/x-shellscript');
-    setMsg('backup.sh를 저장했습니다. 실행: bash backup.sh' + skippedNote(plan));
-  }
-
-  function onSaveManifest() {
-    const plan = preparePlan();
-    if (!plan) return;
-    const text = JSON.stringify(C.buildManifest(plan, exportMeta()), null, 2) + '\n';
-    showOutput('manifest.json', text, plan);
-    saveFile('manifest.json', text, 'application/json');
-    setMsg('manifest.json을 저장했습니다' + skippedNote(plan));
-  }
-
-  async function onCopyMarkdown() {
-    const plan = preparePlan();
-    if (!plan) return;
-    const text = C.markdownList(plan);
-    showOutput('마크다운 목록', text, plan);
-    const ok = await copyText(text);
-    setMsg((ok ? '마크다운 목록을 복사했습니다' : '복사하지 못했습니다. 아래 상자에서 직접 복사하세요') + skippedNote(plan), !ok);
+    const out = spec.make(plan);
+    showOutput(out.title, out.text, plan);
+    if (out.file) {
+      saveFile(out.file);
+      setMsg(spec.done(out) + skippedNote(plan));
+      return;
+    }
+    const ok = await copyText(out.text);
+    setMsg((ok ? spec.done(out) : '복사하지 못했습니다. 아래 상자에서 직접 복사하세요') + skippedNote(plan), !ok);
   }
 
   // ------------------------------------------------------------ live calls
@@ -1586,8 +1955,13 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
     if (isHalt(e)) $('bResume').hidden = false;
   }
 
-  /** Claims the single live-operation slot; returns false (and says so) when another one is running. */
-  function beginLive(name) {
+  /**
+   * Runs one live operation in the single live-operation slot: refuses (and says so) when another one is running,
+   * disables the live buttons, shows the progress line with an abort controller when `opts.abortable`, reports a
+   * thrown LiveStop (after `opts.onError`) and always releases everything. Returns true when fn finished normally.
+   */
+  async function runLive(name, fn, opts) {
+    const o = opts || {};
     if (S.liveOp) {
       setMsg('다른 라이브 요청이 진행 중입니다. 끝난 뒤에 다시 누르세요.', true);
       return false;
@@ -1595,13 +1969,29 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
     S.liveOp = name;
     $('liveGo').disabled = true;
     $('bStatus').disabled = true;
-    return true;
-  }
-
-  function endLive() {
-    S.liveOp = null;
-    $('liveGo').disabled = false;
-    $('bStatus').disabled = false;
+    const ctrl = o.abortable ? new AbortController() : null;
+    if (ctrl) {
+      S.abort = ctrl;
+      $('progressText').textContent = '';
+      $('progress').hidden = false;
+    }
+    let finished = false;
+    try {
+      await fn(ctrl ? ctrl.signal : undefined);
+      finished = true;
+    } catch (e) {
+      if (o.onError) o.onError(e);
+      handleLiveError(e);
+    } finally {
+      if (ctrl) {
+        S.abort = null;
+        $('progress').hidden = true;
+      }
+      S.liveOp = null;
+      $('liveGo').disabled = false;
+      $('bStatus').disabled = false;
+    }
+    return finished;
   }
 
   function lowRateText(res) {
@@ -1610,9 +2000,8 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
 
   async function onLoadFiles(row) {
     if (!C.isSafeId(row.id)) return;
-    if (!beginLive('files')) return;
-    setMsg('파일 목록을 불러오는 중: ' + row.id);
-    try {
+    const ran = await runLive('files', async () => {
+      setMsg('파일 목록을 불러오는 중: ' + row.id);
       const res = await client.request(C.filesUrl(row.id));
       if (res.status === 200 && res.body) {
         const p = C.parseSiblings(res.body);
@@ -1635,12 +2024,9 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
         setMsg('파일 목록을 불러오지 못했습니다 (HTTP ' + res.status + ')', true);
       }
       if (res.lowRemaining) setMsg(lowRateText(res), true);
-    } catch (e) {
-      handleLiveError(e);
-    } finally {
-      endLive();
-    }
-    renderAll();
+    });
+    // Also after a failure: the row may have been marked gone. Not when the slot was busy (nothing changed).
+    if (ran || !S.liveOp) renderAll();
   }
 
   async function onLiveSearch() {
@@ -1651,9 +2037,8 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
       out.textContent = built.error;
       return;
     }
-    if (!beginLive('search')) return;
-    out.textContent = '검색 중...';
-    try {
+    await runLive('search', async () => {
+      out.textContent = '검색 중...';
       const res = await client.request(built.url);
       if (res.status !== 200 || !Array.isArray(res.body)) {
         out.textContent = '검색하지 못했습니다 (HTTP ' + res.status + ')';
@@ -1679,12 +2064,7 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
       if (res.lowRemaining) setMsg(lowRateText(res), true);
       renderFacets();
       renderAll();
-    } catch (e) {
-      out.textContent = liveErrorText(e);
-      handleLiveError(e);
-    } finally {
-      endLive();
-    }
+    }, { onError: (e) => { out.textContent = liveErrorText(e); } });
   }
 
   async function onStatusCheck() {
@@ -1693,23 +2073,19 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
       setMsg('선택한 저장소가 없습니다.', true);
       return;
     }
-    if (S.abort || !beginLive('status')) return;
     const hasStatus = (id) => S.status.has(id);
-    let plan = C.statusBatch(rows, hasStatus, C.STATUS_BATCH);
-    if (!plan.batch.length) {
-      // Every selected row was already checked: start a new round for the selection.
-      for (const r of rows) S.status.delete(r.id);
-      plan = C.statusBatch(rows, hasStatus, C.STATUS_BATCH);
-    }
-    const batch = plan.batch;
-    const ctrl = new AbortController();
-    S.abort = ctrl;
-    $('progress').hidden = false;
     let done = 0;
     let stopText = '';
-    try {
+    const ran = await runLive('status', async (signal) => {
+      let plan = C.statusBatch(rows, hasStatus, C.STATUS_BATCH);
+      if (!plan.batch.length) {
+        // Every selected row was already checked: start a new round for the selection.
+        for (const r of rows) S.status.delete(r.id);
+        plan = C.statusBatch(rows, hasStatus, C.STATUS_BATCH);
+      }
+      const batch = plan.batch;
       for (const row of batch) {
-        if (ctrl.signal.aborted) {
+        if (signal.aborted) {
           stopText = '중단했습니다.';
           break;
         }
@@ -1721,8 +2097,9 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
         }
         let res;
         try {
-          res = await client.request(C.apiModelUrl(row.id), ctrl.signal);
+          res = await client.request(C.apiModelUrl(row.id), signal);
         } catch (e) {
+          // Stop this round but still show how far it got (below) instead of a bare error.
           stopText = liveErrorText(e);
           if (isHalt(e)) $('bResume').hidden = false;
           break;
@@ -1735,11 +2112,8 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
           break;
         }
       }
-    } finally {
-      S.abort = null;
-      $('progress').hidden = true;
-      endLive();
-    }
+    }, { abortable: true });
+    if (!ran) return;
     const rest = C.statusBatch(rows, hasStatus, rows.length).batch.length;
     setMsg('상태 확인 ' + done + '개 끝' + (rest > 0 ? ' · 남은 ' + rest + '개는 다시 누르세요' : '') + (stopText ? ' · ' + stopText : ''), !!stopText && stopText !== '중단했습니다.');
     renderAll();
@@ -1856,7 +2230,6 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
 
     const dest = $('dest');
     dest.value = S.dest;
-    dest.placeholder = C.DEFAULT_DEST;
     dest.addEventListener('input', () => {
       S.dest = dest.value;
       saveStore();
@@ -1865,10 +2238,24 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
       if (S.expanded.size) renderTable();
     });
 
-    $('bCopy').addEventListener('click', onCopyCommands);
-    $('bSh').addEventListener('click', onSaveScript);
-    $('bManifest').addEventListener('click', onSaveManifest);
-    $('bMd').addEventListener('click', onCopyMarkdown);
+    $('bCopy').addEventListener('click', () => runExport('commands'));
+    $('bSh').addEventListener('click', () => runExport('script'));
+    $('bManifest').addEventListener('click', () => runExport('manifest'));
+    $('bMd').addEventListener('click', () => runExport('markdown'));
+    $('shellSel').addEventListener('change', (ev) => {
+      const v = ev.target.value;
+      if (v !== 'powershell' && v !== 'bash') return;
+      S.shell = v;
+      try {
+        localStorage.setItem(LS_SHELL, v);
+      } catch (e) {
+        console.warn('shell choice not saved', e);
+      }
+      renderShell();
+      renderSelbar();
+      // Expanded rows mark Windows-only file names, which depend on the shell.
+      if (S.expanded.size) renderTable();
+    });
     $('bStatus').addEventListener('click', onStatusCheck);
     $('bAbort').addEventListener('click', () => {
       if (S.abort) S.abort.abort();
@@ -1900,15 +2287,28 @@ pre.cmd{background:var(--bg);border:1px solid var(--line);border-radius:4px;padd
     }
   }
 
+  /** Keeps the end of the page clear of the fixed selection bar, which wraps to several lines on narrow screens. */
+  function watchSelbar() {
+    const bar = $('selbar');
+    const apply = () => {
+      document.body.style.paddingBottom = Math.ceil(bar.getBoundingClientRect().height) + 16 + 'px';
+    };
+    if (typeof ResizeObserver === 'function') new ResizeObserver(apply).observe(bar);
+    apply();
+  }
+
   function init() {
     loadStore();
+    loadShell();
     loadSnapshot();
-    restoreStoredPicks();
+    restoreStored();
     renderHeader();
     renderSeeds();
     renderFacets();
     bind();
+    renderShell();
     renderAll();
+    watchSelbar();
   }
 
   init();
