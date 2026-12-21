@@ -1,5 +1,7 @@
 # HF 백업 레이더 (HF Backup Radar)
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
 > [English](README.md)
 
 미국 TRACE Act가 시행되면 등록제 뒤로 가거나 내려갈 수 있는 Hugging Face 모델 저장소를 찾아 목록으로 보여 주고, 고른 저장소의 백업 명령을 만들어 주는 도구입니다. 목록 화면은 HTML 파일 하나이고, 목록을 만드는 스캐너는 Hub 공개 API를 읽기만 합니다.
@@ -322,4 +324,4 @@ GitHub Actions가 push와 PR마다 리눅스와 윈도우 러너에서 위 네 �
 
 ## 라이선스
 
-코드는 [MIT](LICENSE)입니다. 스냅샷에 담긴 것은 Hub가 공개하는 저장소 메타데이터이고, 각 모델의 라이선스는 해당 저장소를 따릅니다.
+코드는 [MITNC-1.0](LICENSE) (MIT + No Claude)입니다. 스냅샷에 담긴 것은 Hub가 공개하는 저장소 메타데이터이고, 각 모델의 라이선스는 해당 저장소를 따릅니다.

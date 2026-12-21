@@ -1,5 +1,7 @@
 # HF Backup Radar
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
 > [한국어 문서](README.ko.md) · [llms.txt](llms.txt)
 
 Finds the Hugging Face model repos that could end up behind a registration wall, or be taken down, if the U.S. TRACE Act becomes law, and generates commit-pinned backup commands for the ones you pick. The list is a single HTML file; the scanner that builds it only reads the public Hub API.
@@ -322,4 +324,4 @@ GitHub Actions runs the four suites on Linux and Windows runners for every push 
 
 ## License
 
-The code is [MIT](LICENSE). The snapshot contains repository metadata that the Hub publishes; each model remains under the license of its own repo.
+The code is [MITNC-1.0](LICENSE) (MIT + No Claude). The snapshot contains repository metadata that the Hub publishes; each model remains under the license of its own repo.
